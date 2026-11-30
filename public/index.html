@@ -707,43 +707,56 @@ function processCheat(cmdString) {
     const args = parts.slice(1);
     const p = state.player;
 
+    // Fungsi bantuan agar notif muncul di tengah atas (Toast) DAN di chat
+    const notifSukses = (pesan) => {
+        showToast(pesan);
+        addChatMessage('SISTEM', pesan, '#10b981');
+        playSound('levelup'); // Suara ting!
+    };
+    
+    const notifGagal = (pesan) => {
+        showToast(pesan);
+        addChatMessage('SISTEM', pesan, '#ef4444');
+        playSound('hurt'); // Suara error
+    };
+
     switch (cmd) {
         case '/help':
-            addChatMessage('SISTEM', 'Cheat: /heal, /god, /gold [n], /wood [n], /stone [n], /crystal [n], /lvl [n], /kill, /tp [cave/village]', '#10b981');
+            notifSukses('Cheat: /heal, /god, /gold [n], /wood [n], /stone [n], /crystal [n], /lvl [n], /kill, /tp [cave/village]');
             break;
         case '/heal':
             p.hp = p.maxHp;
             updateStatsHUD();
-            addChatMessage('SISTEM', '❤️ HP dipulihkan penuh!', '#10b981');
+            notifSukses('❤️ HP dipulihkan penuh!');
             break;
         case '/god':
             p.def = p.def === 9999 ? 0 : 9999;
             updateStatsHUD();
-            addChatMessage('SISTEM', p.def === 9999 ? '🛡️ Mode Dewa (God Mode) AKTIF!' : '🛡️ Mode Dewa DIMATIKAN!', '#10b981');
+            notifSukses(p.def === 9999 ? '🛡️ Mode Dewa (God Mode) AKTIF!' : '🛡️ Mode Dewa DIMATIKAN!');
             break;
         case '/gold':
             const g = parseInt(args[0]) || 1000;
             p.gold += g;
             updateStatsHUD();
-            addChatMessage('SISTEM', `🪙 +${g} Gold ditambahkan!`, '#f59e0b');
+            notifSukses(`🪙 +${g} Gold ditambahkan!`);
             break;
         case '/wood':
             const w = parseInt(args[0]) || 1000;
             p.wood += w;
             updateStatsHUD();
-            addChatMessage('SISTEM', `🪵 +${w} Kayu ditambahkan!`, '#f59e0b');
+            notifSukses(`🪵 +${w} Kayu ditambahkan!`);
             break;
         case '/stone':
             const s = parseInt(args[0]) || 1000;
             p.stone += s;
             updateStatsHUD();
-            addChatMessage('SISTEM', `🧱 +${s} Batu ditambahkan!`, '#f59e0b');
+            notifSukses(`🧱 +${s} Batu ditambahkan!`);
             break;
         case '/crystal':
             const c = parseInt(args[0]) || 1000;
             p.crystal += c;
             updateStatsHUD();
-            addChatMessage('SISTEM', `💎 +${c} Kristal ditambahkan!`, '#f59e0b');
+            notifSukses(`💎 +${c} Kristal ditambahkan!`);
             break;
         case '/lvl':
             const l = parseInt(args[0]) || 1;
@@ -753,7 +766,7 @@ function processCheat(cmdString) {
             p.atk += 3 * l;
             p.xp = 0;
             updateStatsHUD();
-            addChatMessage('SISTEM', `⭐ Naik ${l} Level!`, '#10b981');
+            notifSukses(`⭐ Naik ${l} Level!`);
             break;
         case '/kill':
             if (state.inCave && state.monsters.length > 0) {
@@ -767,34 +780,27 @@ function processCheat(cmdString) {
                 });
                 state.monsters = [];
                 document.getElementById('caveMonsterCount').textContent = 0;
-                addChatMessage('SISTEM', `💀 ${count} monster di gua dihilangkan!`, '#10b981');
+                notifSukses(`💀 ${count} monster di gua dihilangkan!`);
             } else {
-                addChatMessage('SISTEM', 'Tidak ada monster di sekitar.', '#ef4444');
+                notifGagal('Tidak ada monster di sekitar.');
             }
             break;
         case '/tp':
             if (args[0] === 'cave') { 
                 enterCave(); 
-                addChatMessage('SISTEM', 'Teleport ke Gua.', '#10b981'); 
+                notifSukses('Teleport ke Gua.');
             } else if (args[0] === 'village') { 
                 state.player.x = 0; 
                 state.player.z = 25; 
-                addChatMessage('SISTEM', 'Teleport ke Desa.', '#10b981'); 
+                notifSukses('Teleport ke Desa.');
             } else {
-                addChatMessage('SISTEM', 'Gunakan: /tp cave atau /tp village', '#ef4444');
+                notifGagal('Gunakan: /tp cave atau /tp village');
             }
             break;
         default:
-            addChatMessage('SISTEM', 'Cheat tidak dikenal. Ketik /help', '#ef4444');
+            notifGagal('Cheat tidak dikenal. Ketik /help');
     }
-    playSound('click');
 }
-function addChatMessage(name, msg, color) { const box = document.getElementById('chatMessages'); const div = document.createElement('div'); div.innerHTML = `<span style="color:${color}" class="font-bold">${escapeHtml(name)}:</span> <span class="text-slate-200">${escapeHtml(msg)}</span>`; box.appendChild(div); while (box.children.length > 14) box.removeChild(box.firstChild); box.scrollTop = box.scrollHeight; }
-function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
-window.sendEmote = (emoji) => { state.player.emote = emoji; state.player.emoteTime = 1.6; spawnFloatingText(state.player.x, 3.2, state.player.z, emoji, '#fde047'); if (window.socket?.connected) socket.emit('emote', emoji); playSound('chat'); };
-window.triggerJump = () => { if (!state.started || state.inCave) return; if (state.player.y <= 1.66) { state.player.vy = 9.5; playSound('jump'); } };
-window.rotateCamera = (deg) => { state.cameraYaw += (deg * Math.PI) / 180; };
-
 // ============ MULTIPLAYER ============
 window.socket = null;
 function connectSocket() {
