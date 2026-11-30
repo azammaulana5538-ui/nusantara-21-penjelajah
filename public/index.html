@@ -744,9 +744,48 @@ function updateGame(dt) {
     const speed = (p.speedBonus + 6) * (keys['shift'] ? 1.7 : 1) * dt; p.x += wx * speed; p.z += wz * speed; if (wx !== 0 || wz !== 0) p.rotY = Math.atan2(wx, wz);
     p.vy -= 28 * dt; p.y += p.vy * dt; if (p.y < 1.65) { p.y = 1.65; p.vy = 0; }
     resolveEntityCollisions(p, 0.85, { inCave, skipId: p.id });
-    playerMeshObj.group.position.set(p.x, p.y, p.z); playerMeshObj.group.rotation.y = p.rotY;
-    if (p.swingAnim > 0) { p.swingAnim -= dt; playerMeshObj.rightArm.rotation.z = -0.28 - Math.sin((0.25 - p.swingAnim) * 20) * 1.2; } else { playerMeshObj.rightArm.rotation.z = -0.28; }
-    const walkBob = (Math.abs(wx) + Math.abs(wz)) > 0.1 ? Math.sin(performance.now() * 0.012) * 0.06 : 0; playerMeshObj.group.position.y += walkBob;
+       // --- Update mesh player ---
+    playerMeshObj.group.position.set(p.x, p.y, p.z); 
+    playerMeshObj.group.rotation.y = p.rotY;
+    
+    // Animasi serangan pedang
+    if (p.swingAnim > 0) { 
+        p.swingAnim -= dt; 
+        playerMeshObj.rightArm.rotation.z = -0.28 - Math.sin((0.25 - p.swingAnim) * 20) * 1.2; 
+    } else { 
+        playerMeshObj.rightArm.rotation.z = -0.28; 
+    }
+
+    // === ANIMASI JALAN & LARI ===
+    const isMoving = (Math.abs(wx) > 0.1 || Math.abs(wz) > 0.1);
+    const isRunning = isMoving && keys['shift'];
+    
+    if (isMoving) {
+        // Kecepatan ayunan (lebih cepat jika lari)
+        const animSpeed = isRunning ? 0.025 : 0.012;
+        // Seberapa tinggi kaki terangkat
+        const swingAmp = isRunning ? 0.9 : 0.5; 
+        const swingAngle = Math.sin(performance.now() * animSpeed) * swingAmp;
+
+        // Gerakkan kaki maju mundur
+        playerMeshObj.leftLeg.rotation.x = swingAngle;
+        playerMeshObj.rightLeg.rotation.x = -swingAngle;
+
+        // Gerakkan lengan (berlawanan dengan kaki)
+        playerMeshObj.leftArm.rotation.x = -swingAngle * 0.6;
+        playerMeshObj.rightArm.rotation.x = swingAngle * 0.6;
+
+        // Efek badan naik-turun
+        const bobAmp = isRunning ? 0.15 : 0.06;
+        const bobSpeed = isRunning ? 0.025 : 0.012;
+        playerMeshObj.group.position.y += Math.abs(Math.sin(performance.now() * bobSpeed)) * bobAmp;
+    } else {
+        // Kembalikan ke posisi diam secara halus jika berhenti
+        playerMeshObj.leftLeg.rotation.x *= 0.8;
+        playerMeshObj.rightLeg.rotation.x *= 0.8;
+        playerMeshObj.leftArm.rotation.x *= 0.8;
+        playerMeshObj.rightArm.rotation.x *= 0.8;
+    }
     Object.values(state.otherPlayers).forEach(rp => {
         if (!rp.charObj) return; rp.charObj.group.position.x += (rp.x - rp.charObj.group.position.x) * 0.15; rp.charObj.group.position.z += (rp.z - rp.charObj.group.position.z) * 0.15; rp.charObj.group.position.y = rp.y + Math.sin(performance.now() * 0.008 + rp.x) * 0.03; rp.charObj.group.rotation.y = rp.rotY;
         if (rp.emoteTime > 0) rp.emoteTime -= dt; rp.charObj.group.visible = inCave ? rp.inCave : !rp.inCave;
