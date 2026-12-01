@@ -634,8 +634,73 @@ function spawnWorldResources() {
 }
 
 function spawnNPCs() {
-    const npcsData = [{ id: 'npc_1', name: 'Tetua Pak Budi', role: 'Pemimpin Desa', avatar: '🧙', x: 0, z: -10, rot: 0, costume: 13 }, { id: 'npc_2', name: 'Mpu Gandring', role: 'Ahli Senjata 3D', avatar: '⚒️', x: 16, z: -6, rot: -Math.PI / 2, costume: 19 }, { id: 'npc_3', name: 'Penjaga Sari', role: 'Pemandu Misi', avatar: '🧝‍♀️', x: -16, z: -6, rot: Math.PI / 2, costume: 6 }];
-    npcsData.forEach(nd => { const charObj = createCharacterMesh('#f59e0b', false, nd.costume); charObj.group.position.set(nd.x, 1.65, nd.z); charObj.group.rotation.y = nd.rot; overworldGroup.add(charObj.group); state.npcs.push({ ...nd, charObj }); });
+    const npcsData = [
+        // NPC Tetua & Panduan
+        { id: 'npc_1', name: 'Tetua Pak Budi', role: 'Pemimpin Desa', avatar: '🧙', x: 0, z: -10, rot: 0, costume: 13, type: 'normal' },
+        { id: 'npc_2', name: 'Mpu Gandring', role: 'Ahli Senjata', avatar: '⚒️', x: 16, z: -6, rot: -Math.PI / 2, costume: 19, type: 'normal' },
+        
+        // NPC Toko Makanan & Pekerjaan
+        { id: 'npc_cook', name: 'Chef Juna', role: 'Koki Warung', avatar: '👨‍🍳', x: -12, z: -20, rot: Math.PI / 2, costume: 1, type: 'cook' },
+        { id: 'npc_job', name: 'Mandor Samsul', role: 'Pembagi Kerja', avatar: '👷‍♂️', x: 24, z: -24, rot: -Math.PI / 2, costume: 18, type: 'job' },
+        
+        // NPC Pembangun (Builder)
+        { id: 'npc_builder', name: 'Tukang Bangunan', role: 'Arsitek', avatar: '🔨', x: -30, z: 30, rot: 0, costume: 19, type: 'builder' },
+        
+        // NPC Jodoh (Romance)
+        { id: 'npc_love', name: 'Dewi Ayu', role: 'Gadis Desa', avatar: '👩', x: 5, z: 15, rot: 0, costume: 11, type: 'love' }
+    ];
+
+    npcsData.forEach(nd => {
+        const charObj = createCharacterMesh('#f59e0b', false, nd.costume);
+        charObj.group.position.set(nd.x, 1.65, nd.z);
+        charObj.group.rotation.y = nd.rot;
+        overworldGroup.add(charObj.group);
+        
+        // Simpan data NPC beserta state animasi/kerjanya
+        state.npcs.push({ 
+            ...nd, 
+            charObj, 
+            state: 'idle', 
+            targetX: nd.x,
+            targetZ: nd.z,
+            timer: 0
+        });
+    });
+
+    // Buat area pembangunan kosong (dekat builder)
+    createBuildingSite(-45, 35); 
+    createBuildingSite(-20, 45);
+    
+    // Buat Meja Warung untuk Chef
+    createFoodStall(-12, -23);
+}
+
+// Fungsi membuat fondasi bangunan yang akan dibangun NPC
+function createBuildingSite(x, z) {
+    const site = new THREE.Mesh(
+        new THREE.BoxGeometry(8, 0.2, 8),
+        new THREE.MeshStandardMaterial({ color: 0x475569, transparent: true, opacity: 0.5 })
+    );
+    site.position.set(x, 0.6, z);
+    overworldGroup.add(site);
+    state.buildings.push({ x, z, progress: 0, mesh: null, siteMesh: site });
+}
+
+// Fungsi membuat meja warung makanan
+function createFoodStall(x, z) {
+    const stall = new THREE.Group();
+    const table = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 2), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    table.position.y = 0.5; table.castShadow = true;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.2, 2.5), new THREE.MeshStandardMaterial({ color: 0xb91c1c }));
+    roof.position.y = 3; roof.castShadow = true;
+    [[-1.8, -0.8], [1.8, -0.8], [-1.8, 0.8], [1.8, 0.8]].forEach(([px, pz]) => {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3, 6), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
+        pole.position.set(px, 1.5, pz); stall.add(pole);
+    });
+    stall.add(table, roof);
+    stall.position.set(x, 0, z);
+    overworldGroup.add(stall);
+    addBoxCollider(OVERWORLD_OBB_COLLIDERS, x, z, 2, 1, 0, 'stall');
 }
 
 function spawnHitParticles(x, y, z, colorHex, count = 10, targetParent = null) {
