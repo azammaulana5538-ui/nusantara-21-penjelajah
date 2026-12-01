@@ -757,14 +757,80 @@ window.craftItem = (tab, id) => {
 
 // ============ NPC DIALOG ============
 function openNPCDialog(npc) {
-    const modal = document.getElementById('npcDialogModal'); document.getElementById('npcName').textContent = npc.name; document.getElementById('npcRole').textContent = npc.role; document.getElementById('npcAvatar').textContent = npc.avatar;
-    const textEl = document.getElementById('npcText'); const optionsEl = document.getElementById('npcOptions'); optionsEl.innerHTML = '';
-    if (npc.id === 'npc_1') { textEl.textContent = "Halo Penjelajah! Kunjungi Gua Kristal di timur laut desa untuk menambang kristal langka."; addDialogOption("Terima kasih!", () => closeNPCDialog()); }
-    else if (npc.id === 'npc_2') { textEl.textContent = "Aku Mpu Gandring. Tempa senjatamu di Meja Kraf!"; addDialogOption("Buka Meja Kraf", () => { closeNPCDialog(); toggleCrafting(); }); addDialogOption("Tutup", () => closeNPCDialog()); }
-    else if (npc.id === 'npc_3') {
-        textEl.textContent = state.quest ? `Misi: "${state.quest.title}". Selesaikan untuk hadiah!` : "Siap menerima misi hari ini?";
-        if (!state.quest) { addDialogOption("Ambil Misi Gua", () => { state.quest = { title: "Kuasai Gua Kristal", desc: "Kalahkan 3 monster.", target: 3, progress: 0 }; document.getElementById('questPanel').classList.remove('hidden'); document.getElementById('questTitle').textContent = state.quest.title; document.getElementById('questDesc').textContent = state.quest.desc; document.getElementById('questProgress').textContent = `0/3`; showToast('Misi diterima!'); playSound('quest'); closeNPCDialog(); }); }
-        addDialogOption("Tutup", () => closeNPCDialog());
+    const modal = document.getElementById('npcDialogModal'); 
+    document.getElementById('npcName').textContent = npc.name; 
+    document.getElementById('npcRole').textContent = npc.role; 
+    document.getElementById('npcAvatar').textContent = npc.avatar;
+    const textEl = document.getElementById('npcText'); 
+    const optionsEl = document.getElementById('npcOptions'); 
+    optionsEl.innerHTML = '';
+    const p = state.player;
+
+    // LOGIKA TIAP NPC
+    if (npc.id === 'npc_1') { 
+        textEl.textContent = "Halo Penjelajah! Kunjungi Gua Kristal atau cari pekerjaan ke Mandor Samsul di sebelah timur.";
+        addDialogOption("Baik, Tetua!", () => closeNPCDialog()); 
+    }
+    else if (npc.id === 'npc_2') { 
+        textEl.textContent = "Tempa senjatamu di Meja Kraf!"; 
+        addDialogOption("Buka Meja Kraf", () => { closeNPCDialog(); toggleCrafting(); }); 
+        addDialogOption("Tutup", () => closeNPCDialog()); 
+    }
+    else if (npc.type === 'cook') {
+        textEl.textContent = "Aroma masakanku wangi bukan? Mau beli sesuatu untuk mengisi perut atau memberi hadiah?";
+        addDialogOption("Lihat Menu 🍲", () => { closeNPCDialog(); document.getElementById('foodShopModal').classList.remove('hidden'); }); 
+        addDialogOption("Tutup", () => closeNPCDialog()); 
+    }
+    else if (npc.type === 'job') {
+        if (state.activeJob) {
+            textEl.textContent = `Pekerjaanmu sekarang: ${state.activeJob.type === 'kayu' ? 'Tebang 5 Pohon' : 'Tambang 5 Batu'}. Progres: ${state.activeJob.progress}/5.`;
+            addDialogOption("Selesai (Klaim Hadiah)", () => {
+                if (state.activeJob.progress >= 5) {
+                    if (state.activeJob.type === 'kayu') { p.gold += 30; addXP(50); }
+                    else { p.gold += 40; addXP(60); }
+                    showToast('Gaji diterima!'); playSound('coin');
+                    state.activeJob = null;
+                    updateStatsHUD();
+                } else { showToast('Belum selesai!'); }
+                closeNPCDialog();
+            });
+        } else {
+            textEl.textContent = "Butuh uang? Ambil pekerjaan dariku!";
+            addDialogOption("Buka Papan Kerja 📋", () => { closeNPCDialog(); document.getElementById('jobModal').classList.remove('hidden'); }); 
+        }
+        addDialogOption("Tutup", () => closeNPCDialog()); 
+    }
+    else if (npc.type === 'love') {
+        if (state.partner === npc.id) {
+            textEl.textContent = "Sayang, aku senang sekali bisa bersamamu! (Partner memberikan +10 ATK!)";
+            addDialogOption("Tutup", () => closeNPCDialog());
+        } else {
+            textEl.textContent = "Halo penjelajah tampan/tampan! (Butuh 1 Bunga Mawar untuk melamarku)";
+            addDialogOption("Berikan Bunga Mawar 🌹", () => {
+                if (p.gold >= 50) {
+                    p.gold -= 50;
+                    state.partner = npc.id;
+                    p.atk += 10; // Buff menikah
+                    showToast('💖 Kamu resmi menikah! +10 ATK');
+                    playSound('levelup');
+                    addChatMessage('SISTEM', `💖 Selamat! ${npc.name} sekarang mengikutimu.`, '#ec4899');
+                    updateStatsHUD();
+                } else {
+                    showToast('Butuh 50 Gold untuk membeli bunga!');
+                    playSound('hurt');
+                }
+                closeNPCDialog();
+            });
+            addDialogOption("Tutup", () => closeNPCDialog());
+        }
+    }
+    else if (npc.type === 'builder') {
+        textEl.textContent = "Aku sedang membangun rumah baru untuk desa ini. Lihatlah ke arah barat daya!";
+        addDialogOption("Keren!", () => closeNPCDialog());
+    }
+
+    modal.classList.remove('hidden'); playSound('npc');
+}
     }
     modal.classList.remove('hidden'); playSound('npc');
 }
