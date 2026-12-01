@@ -275,7 +275,68 @@ body { background-color: #050811; color: #f8fafc; overflow: hidden; margin: 0; p
     </div>
   </div>
 </main>
+  <!-- MODAL TOKO MAKANAN -->
+  <div id="foodShopModal" class="hidden absolute inset-0 z-30 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="dialog-box glass-panel rounded-3xl border border-amber-500/50 shadow-2xl w-full max-w-sm overflow-hidden">
+      <div class="flex items-center gap-3 p-4 border-b border-slate-700 bg-gradient-to-r from-amber-900/50 to-slate-900/70">
+        <div class="w-12 h-12 rounded-2xl bg-amber-500 flex items-center justify-center text-2xl shadow-lg border border-amber-200/40">🍲</div>
+        <div class="flex-1">
+          <h3 class="font-display font-bold text-white text-lg leading-none">Warung Nusantara</h3>
+          <p class="text-[11px] text-amber-300 font-semibold mt-1">Masakan Hangat Chef Juna</p>
+        </div>
+        <button onclick="document.getElementById('foodShopModal').classList.add('hidden')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="flex items-center justify-between bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+          <div>
+            <h4 class="text-sm font-bold text-white">🍛 Nasi Goreng Spesial</h4>
+            <p class="text-[10px] text-slate-400">Memulihkan 100 HP seketika</p>
+          </div>
+          <button onclick="buyFood('nasi', 15)" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold shadow-lg">Beli (15 🪙)</button>
+        </div>
+        <div class="flex items-center justify-between bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+          <div>
+            <h4 class="text-sm font-bold text-white">🍖 Sate Madura</h4>
+            <p class="text-[10px] text-slate-400">Memulihkan 50 HP</p>
+          </div>
+          <button onclick="buyFood('sate', 8)" class="bg-amber-500 hover:bg-amber-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold shadow-lg">Beli (8 🪙)</button>
+        </div>
+        <div class="flex items-center justify-between bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+          <div>
+            <h4 class="text-sm font-bold text-white">🌹 Bunga Mawar</h4>
+            <p class="text-[10px] text-slate-400">Untuk melamar pasangan</p>
+          </div>
+          <button onclick="buyFood('bunga', 50)" class="bg-rose-500 hover:bg-rose-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-bold shadow-lg">Beli (50 🪙)</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
+  <!-- MODAL PAPAN PEKERJAAN -->
+  <div id="jobModal" class="hidden absolute inset-0 z-30 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="dialog-box glass-panel rounded-3xl border border-cyan-500/50 shadow-2xl w-full max-w-sm overflow-hidden">
+      <div class="flex items-center gap-3 p-4 border-b border-slate-700 bg-gradient-to-r from-cyan-900/50 to-slate-900/70">
+        <div class="w-12 h-12 rounded-2xl bg-cyan-500 flex items-center justify-center text-2xl shadow-lg border border-cyan-200/40">📋</div>
+        <div class="flex-1">
+          <h3 class="font-display font-bold text-white text-lg leading-none">Papan Pekerjaan</h3>
+          <p class="text-[11px] text-cyan-300 font-semibold mt-1">Cari uang tambahan</p>
+        </div>
+        <button onclick="document.getElementById('jobModal').classList.add('hidden')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+          <h4 class="text-sm font-bold text-white">🪓 Penebang Kayu</h4>
+          <p class="text-[10px] text-slate-400 mb-2">Tebang 5 pohon. Hadiah: 30 Gold & 50 XP</p>
+          <button onclick="startJob('kayu')" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white py-2 rounded-xl text-xs font-bold">Ambil Pekerjaan</button>
+        </div>
+        <div class="bg-slate-900/50 p-3 rounded-2xl border border-slate-800">
+          <h4 class="text-sm font-bold text-white">⛏️ Penambang Batu</h4>
+          <p class="text-[10px] text-slate-400 mb-2">Tambang 5 batu. Hadiah: 40 Gold & 60 XP</p>
+          <button onclick="startJob('batu')" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white py-2 rounded-xl text-xs font-bold">Ambil Pekerjaan</button>
+        </div>
+      </div>
+    </div>
+  </div>
 <script type="module">
 // ============ WEB AUDIO ============
 let soundEnabled = true;
