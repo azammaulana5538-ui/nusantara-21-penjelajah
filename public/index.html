@@ -1238,7 +1238,37 @@ function updateLeaderboard() {
     box.innerHTML = all.map((p, i) => `<div class="flex justify-between items-center ${p.isMe ? 'text-amber-300' : 'text-slate-300'}"><span class="truncate">${i + 1}. ${escapeHtml(p.name)}</span><span class="font-mono text-emerald-400">Lv${p.lvl}</span></div>`).join('');
     document.getElementById('playerOnlineCount').textContent = `${all.length}/21`;
 }
+// Fungsi Beli Makanan
+window.buyFood = (type, price) => {
+    const p = state.player;
+    if (p.gold < price) {
+        showToast('Gold tidak cukup!');
+        playSound('hurt');
+        return;
+    }
+    p.gold -= price;
+    if (type === 'nasi') {
+        p.hp = p.maxHp;
+        showToast('🍛 Nyam! HP penuh!');
+    } else if (type === 'sate') {
+        p.hp = Math.min(p.maxHp, p.hp + 50);
+        showToast('🍖 Nyam! +50 HP');
+    } else if (type === 'bunga') {
+        p.crystal += 1; 
+        showToast('🌹 Bunga didapat! (Bicara ke Dewi Ayu)');
+    }
+    updateStatsHUD();
+    playSound('coin');
+    document.getElementById('foodShopModal').classList.add('hidden');
+};
 
+// Fungsi Ambil Pekerjaan
+window.startJob = (type) => {
+    state.activeJob = { type: type, progress: 0 };
+    showToast(`Pekerjaan diterima! ${type === 'kayu' ? 'Tebang 5 pohon' : 'Tambang 5 batu'}`);
+    document.getElementById('jobModal').classList.add('hidden');
+    playSound('click');
+};
 // ============ INPUT ============
 window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase(); keys[k] = true;
