@@ -1056,6 +1056,92 @@ function updateGame(dt) {
     state.torches.forEach(t => { t.light.intensity = 1.5 + Math.sin(performance.now() * 0.008 + t.baseY) * 0.4; });
     updateDayNight(); updateMinimap(); updateLabels3D(); updateContextPromptUI();
     const now = performance.now(); if (socket?.connected && now - lastNetSend > 100) { lastNetSend = now; socket.emit('move', { x: p.x, z: p.z, y: p.y, rotY: p.rotY, inCave, anim: 'walk' }); }
+      updateNPCs(dt);
+}
+  function updateNPCs(dt) {
+    const p = state.player;
+    state.npcs.forEach(npc => {
+        // 1. AI CHEF (Memasak di tempat, tangannya bergerak)
+        if (npc.type === 'cook') {
+            npc.charObj.rightArm.rotation.x = Math.sin(performance.now() * 0.01) * 0.5;
+            return;
+        }
+
+        // 2. AI JODOH (Mengikuti pemain jika sudah menikah)
+        if (npc.type === 'love' && state.partner === npc.id) {
+            const dx = p.x - npc.x;
+            const dz = p.z - npc.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist > 2.5) {
+                npc.x += (dx / dist) * 3 * dt;
+                npc.z += (dz / dist) * 3 * dt;
+                npc.charObj.group.rotation.y = Math.atan2(dx, dz);
+                // Animasi jalan
+                npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5;
+                npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5;
+            } else {
+                // Diam menghadap pemain
+                npc.charObj.leftLeg.rotation.x *= 0.8;
+                npc.charObj.rightLeg.rotation.x *= 0.8;
+                npc.charObj.group.rotation.y = Math.atan2(p.x - npc.x, p.z - npc.z);
+            }
+            npc.charObj.group.position.set(npc.x, 1.65, npc.z);
+            return;
+        }
+
+        // 3. AI PEMBANGUN (Jalan ke lokasi, lalu membangun)
+        if (npc.type === 'builder') {
+            // Cari bangunan yang belum selesai
+            const unfinished = state.buildings.find(b => b.progress < 100);
+            
+            if (unfinished) {
+                const dx = unfinished.x - npc.x;
+                const dz = unfinished.z - npc.z;
+                const dist = Math.hypot(dx, dz);
+
+                if (dist > 4) {
+                    // Berjalan ke lokasi
+                    npc.x += (dx / dist) * 2 * dt;
+                    npc.z += (dz / dist) * 2 * dt;
+                    npc.charObj.group.rotation.y = Math.atan2(dx, dz);
+                    // Animasi jalan
+                    npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5;
+                    npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5;
+                    npc.charObj.rightArm.rotation.x = 0;
+                } else {
+                    // Sampai di lokasi, mulai membangun!
+                    npc.charObj.leftLeg.rotation.x *= 0.8;
+                    npc.charObj.rightLeg.rotation.x *= 0.8;
+                    npc.charObj.group.rotation.y = Math.atan2(dx, dz); // Menghadap bangunan
+                    
+                    // Animasi memalu
+                    npc.charObj.rightArm.rotation.x = Math.abs(Math.sin(performance.now() * 0.01)) * 1.5;
+                    unfinished.progress += 3 * dt; // Bangunan naik perlahan
+
+                    // Munculkan rumah dari kecil ke besar
+                    if (!unfinished.mesh) {
+                        unfinished.mesh = createTraditionalHouse(0xd97706); // Warna atap
+                        unfinished.mesh.position.set(unfinished.x, 0.5, unfinished.z);
+                        unfinished.mesh.scale.set(0.1, 0.1, 0.1);
+                        overworldGroup.add(unfinished.mesh);
+                        unfinished.siteMesh.visible = false;
+                    }
+                    const scale = Math.min(1, unfinished.progress / 100);
+                    unfinished.mesh.scale.set(scale, scale, scale);
+
+                    // Jika rumah selesai
+                    if (unfinished.progress >= 100 && !unfinished.completed) {
+                        unfinished.completed = true;
+                        addChatMessage('SISTEM', '🏠 Bangunan megah baru saja selesai dibangun!', '#10b981');
+                        showToast('🏠 Pembangun menyelesaikan rumah baru!');
+                        // Tambahkan collider agar bisa ditabrak
+                        addBoxCollider(OVERWORLD_OBB_COLLIDERS, unfinished.x, unfinished.z, 5.4, 4.4, 0, 'house_new');
+                    }
+                }
+                npc.charObj.group.position.set(npc.x, 1.65, npc.z);
+            }
+        }
+    });
 }
 function updateDayNight() {
     const now = new Date(); const hours = now.getHours() + now.getMinutes() / 60; const t = (hours - 6) / 12; const sunAngle = t * Math.PI; const sunY = Math.sin(sunAngle) * 260; const sunX = Math.cos(sunAngle) * 260;
