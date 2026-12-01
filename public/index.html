@@ -858,7 +858,24 @@ window.handlePrimaryAction = () => {
         state.resources.forEach(res => {
             if (res.mesh && res.mesh.visible && res.respawnTimer <= 0 && Math.hypot(p.x - res.x, p.z - res.z) < 4.5) {
                 hitAny = true; res.hp -= (p.toolTier > 0 ? 2 : 1); spawnFloatingText(res.x, 2.5, res.z, '-1', '#fbbf24'); spawnHitParticles(res.x, 1.5, res.z, res.type === 'wood' ? 0x15803d : (res.type === 'gold' ? 0xf59e0b : 0x94a3b8), 8); playSound('chop');
-                if (res.hp <= 0) { if (res.type === 'wood') p.wood += 3; else if (res.type === 'stone') p.stone += 3; else { p.gold += 8; p.crystal += 1; } addXP(10); res.respawnTimer = 25; res.mesh.visible = false; }
+                               if (res.hp <= 0) { 
+                    if (res.type === 'wood') p.wood += 3; 
+                    else if (res.type === 'stone') p.stone += 3; 
+                    else { p.gold += 8; p.crystal += 1; } 
+                    
+                    // --- PROGRES PEKERJAAN ---
+                    if (state.activeJob && state.activeJob.progress < 5) {
+                        if ((state.activeJob.type === 'kayu' && res.type === 'wood') || 
+                            (state.activeJob.type === 'batu' && res.type === 'stone')) {
+                            state.activeJob.progress++;
+                            showToast(`Progres Kerja: ${state.activeJob.progress}/5`);
+                            playSound('click');
+                        }
+                    }
+                    // ---------------------------
+
+                    addXP(10); res.respawnTimer = 25; res.mesh.visible = false; 
+                }
             }
         });
         if (!hitAny) playSound('click');
