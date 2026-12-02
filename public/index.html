@@ -791,6 +791,7 @@ function openNPCDialog(npc) {
     optionsEl.innerHTML = '';
     const p = state.player;
 
+    // LOGIKA TIAP NPC
     if (npc.id === 'npc_1') { 
         textEl.textContent = "Halo Penjelajah! Kunjungi Gua Kristal atau cari pekerjaan ke Mandor Samsul di sebelah timur.";
         addDialogOption("Baik, Tetua!", () => closeNPCDialog()); 
@@ -834,13 +835,13 @@ function openNPCDialog(npc) {
                 if (p.gold >= 50) {
                     p.gold -= 50;
                     state.partner = npc.id;
-                    p.atk += 10;
+                    p.atk += 10; // Buff menikah
                     showToast('💖 Kamu resmi menikah! +10 ATK');
                     playSound('levelup');
                     addChatMessage('SISTEM', `💖 Selamat! ${npc.name} sekarang mengikutimu.`, '#ec4899');
                     updateStatsHUD();
                 } else {
-                    showToast('Butuh 50 Gold untuk membeli bunga!');
+                    showToast('Butuh 50 Gold untuk melamar!');
                     playSound('hurt');
                 }
                 closeNPCDialog();
@@ -857,8 +858,13 @@ function openNPCDialog(npc) {
 }
 
 function addDialogOption(text, callback) {
-    const btn = document.createElement('button'); btn.className = 'w-full text-left bg-slate-900/80 hover:bg-slate-800 text-emerald-300 px-4 py-2.5 rounded-2xl border border-slate-700 font-bold text-xs transition flex items-center justify-between'; btn.innerHTML = `<span>${text}</span> <i class="fa-solid fa-chevron-right text-[10px]"></i>`; btn.onclick = callback; document.getElementById('npcOptions').appendChild(btn);
+    const btn = document.createElement('button'); 
+    btn.className = 'w-full text-left bg-slate-900/80 hover:bg-slate-800 text-emerald-300 px-4 py-2.5 rounded-2xl border border-slate-700 font-bold text-xs transition flex items-center justify-between'; 
+    btn.innerHTML = `<span>${text}</span> <i class="fa-solid fa-chevron-right text-[10px]"></i>`; 
+    btn.onclick = callback; 
+    document.getElementById('npcOptions').appendChild(btn);
 }
+
 window.closeNPCDialog = () => { document.getElementById('npcDialogModal').classList.add('hidden'); playSound('click'); };
 
 // ============ ACTION & XP ============
@@ -866,15 +872,20 @@ window.handlePrimaryAction = () => {
     const p = state.player; if (!state.started) return; p.swingAnim = 0.25;
     if (!state.inCave) { if (Math.hypot(p.x - CAVE_PORTAL_POS.x, p.z - CAVE_PORTAL_POS.z) < 12) { enterCave(); return; } const nearNpc = getNearestNPC(7.5); if (nearNpc) { openNPCDialog(nearNpc); return; } }
     else { if (Math.hypot(p.x - CAVE_EXIT_POS.x, p.z - CAVE_EXIT_POS.z) < 9) { exitCave(); return; } }
+    
     if (state.inCave) {
         let hitAny = false;
         state.monsters.forEach(m => {
             if (m.hp > 0 && Math.hypot(p.x - m.x, p.z - m.z) < 6.0) {
                 hitAny = true; const dmg = p.atk + Math.floor(Math.random() * 8); m.hp -= dmg; spawnFloatingText(m.x, 2.2, m.z, `-${dmg}`, '#ef4444'); spawnHitParticles(m.x, 1.6, m.z, 0xf43f5e, 10, caveGroup); playSound('hit');
-                if (m.hp <= 0) {
-                    showToast(`${m.name} kalah! +2 Kristal`); p.crystal += 2; p.gold += 15; addXP(40); caveGroup.remove(m.mesh);
-                    const alive = state.monsters.filter(x => x.hp > 0).length;
-                    document.getElementById('caveMonsterCount').textContent = alive;
+                if (m.hp <= 0) { 
+                    showToast(`${m.name} kalah! +2 Kristal`); p.crystal += 2; p.gold += 15; addXP(40); caveGroup.remove(m.mesh); 
+                    if (state.quest && state.quest.title === 'Kuasai Gua Kristal') { 
+                        state.quest.progress++; document.getElementById('questProgress').textContent = `${state.quest.progress}/3`; 
+                        if (state.quest.progress >= 3) { 
+                            showToast('🎉 Misi Selesai!'); p.gold += 100; p.crystal += 5; addXP(150); state.quest = null; document.getElementById('questPanel').classList.add('hidden'); playSound('levelup'); 
+                        } 
+                    } 
                 }
             }
         });
@@ -885,9 +896,9 @@ window.handlePrimaryAction = () => {
             if (res.mesh && res.mesh.visible && res.respawnTimer <= 0 && Math.hypot(p.x - res.x, p.z - res.z) < 4.5) {
                 hitAny = true; res.hp -= (p.toolTier > 0 ? 2 : 1); spawnFloatingText(res.x, 2.5, res.z, '-1', '#fbbf24'); spawnHitParticles(res.x, 1.5, res.z, res.type === 'wood' ? 0x15803d : (res.type === 'gold' ? 0xf59e0b : 0x94a3b8), 8); playSound('chop');
                 if (res.hp <= 0) { 
-                    if (res.type === 'wood') p.wood += 3; 
-                    else if (res.type === 'stone') p.stone += 3; 
-                    else { p.gold += 8; p.crystal += 1; } 
+                    if (res.type === 'wood') p.wood += 3; else if (res.type === 'stone') p.stone += 3; else { p.gold += 8; p.crystal += 1; } 
+                    
+                    // --- PROGRES PEKERJAAN ---
                     if (state.activeJob && state.activeJob.progress < 5) {
                         if ((state.activeJob.type === 'kayu' && res.type === 'wood') || 
                             (state.activeJob.type === 'batu' && res.type === 'stone')) {
@@ -896,6 +907,8 @@ window.handlePrimaryAction = () => {
                             playSound('click');
                         }
                     }
+                    // ---------------------------
+
                     addXP(10); res.respawnTimer = 25; res.mesh.visible = false; 
                 }
             }
@@ -923,17 +936,33 @@ window.sendChatMessage = (e) => {
     const msg = input.value.trim(); 
     if (!msg) return; 
     input.value = ''; 
+
     if (msg.startsWith('/')) { processCheat(msg); return; }
+
     if (window.socket?.connected) socket.emit('chat', msg); 
     else addChatMessage(state.player.name, msg, '#f59e0b'); 
 };
 
-// ============ SISTEM CHEAT CODE ============
-function processCheat(cmdString) {
-    const parts = cmdString.split(' ');
-    const cmd = parts[0].toLowerCase();
-    const args = parts.slice(1);
+// Fungsi Beli Makanan
+window.buyFood = (type, price) => {
     const p = state.player;
+    if (p.gold < price) { showToast('Gold tidak cukup!'); playSound('hurt'); return; }
+    p.gold -= price;
+    if (type === 'nasi') { p.hp = p.maxHp; showToast('🍛 Nyam! HP penuh!'); } 
+    else if (type === 'sate') { p.hp = Math.min(p.maxHp, p.hp + 50); showToast('🍖 Nyam! +50 HP'); } 
+    else if (type === 'bunga') { p.crystal += 1; showToast('🌹 Bunga didapat! (Bicara ke Dewi Ayu)'); }
+    updateStatsHUD(); playSound('coin'); document.getElementById('foodShopModal').classList.add('hidden');
+};
+
+// Fungsi Ambil Pekerjaan
+window.startJob = (type) => {
+    state.activeJob = { type: type, progress: 0 };
+    showToast(`Pekerjaan diterima! ${type === 'kayu' ? 'Tebang 5 pohon' : 'Tambang 5 batu'}`);
+    document.getElementById('jobModal').classList.add('hidden'); playSound('click');
+};
+
+function processCheat(cmdString) {
+    const parts = cmdString.split(' '); const cmd = parts[0].toLowerCase(); const args = parts.slice(1); const p = state.player;
     const notifSukses = (pesan) => { showToast(pesan); addChatMessage('SISTEM', pesan, '#10b981'); playSound('levelup'); };
     const notifGagal = (pesan) => { showToast(pesan); addChatMessage('SISTEM', pesan, '#ef4444'); playSound('hurt'); };
 
@@ -948,28 +977,21 @@ function processCheat(cmdString) {
         case '/lvl': const l = parseInt(args[0]) || 1; p.lvl += l; p.maxHp += 20 * l; p.hp = p.maxHp; p.atk += 3 * l; p.xp = 0; updateStatsHUD(); notifSukses(`⭐ Naik ${l} Level!`); break;
         case '/kill':
             if (state.inCave && state.monsters.length > 0) {
-                let count = 0;
-                state.monsters.forEach(m => { if (m.hp > 0) { m.hp = 0; caveGroup.remove(m.mesh); count++; } });
-                state.monsters = [];
-                document.getElementById('caveMonsterCount').textContent = 0;
-                notifSukses(`💀 ${count} monster di gua dihilangkan!`);
-            } else notifGagal('Tidak ada monster di sekitar.');
-            break;
+                let count = 0; state.monsters.forEach(m => { if (m.hp > 0) { m.hp = 0; caveGroup.remove(m.mesh); count++; } });
+                state.monsters = []; document.getElementById('caveMonsterCount').textContent = 0; notifSukses(`💀 ${count} monster di gua dihilangkan!`);
+            } else { notifGagal('Tidak ada monster di sekitar.'); } break;
         case '/tp':
-            if (args[0] === 'cave') { enterCave(); notifSukses('Teleport ke Gua.'); }
-            else if (args[0] === 'village') { if(state.inCave) exitCave(); state.player.x = 0; state.player.z = 25; notifSukses('Teleport ke Desa.'); }
-            else notifGagal('Gunakan: /tp cave atau /tp village');
-            break;
+            if (args[0] === 'cave') { enterCave(); notifSukses('Teleport ke Gua.'); } 
+            else if (args[0] === 'village') { state.player.x = 0; state.player.z = 25; notifSukses('Teleport ke Desa.'); } 
+            else { notifGagal('Gunakan: /tp cave atau /tp village'); } break;
         default: notifGagal('Cheat tidak dikenal. Ketik /help');
     }
 }
 
-// ============ MULTIPLAYER + FALLBACK OFFLINE VERCEL ============
+// ============ MULTIPLAYER ============
 window.socket = null;
 function connectSocket() {
-    if (typeof io === 'undefined') return null;
-    if (window.socket) return window.socket;
-    window.socket = io({ transports: ['websocket', 'polling'], reconnectionAttempts: 2, timeout: 2000 });
+    if (window.socket) return; window.socket = io({ transports: ['websocket', 'polling'] });
     socket.on('connect', () => console.log('[net] connected:', socket.id));
     socket.on('playerJoined', (pl) => { addRemotePlayer(pl); updateLeaderboard(); });
     socket.on('playerMoved', (d) => { const rp = state.otherPlayers[d.id]; if (!rp) return; rp.x = d.x; rp.z = d.z; rp.y = d.y; rp.rotY = d.rotY; rp.inCave = d.inCave; rp.anim = d.anim; });
@@ -978,7 +1000,6 @@ function connectSocket() {
     socket.on('emote', (d) => { const rp = state.otherPlayers[d.id]; if (rp) { rp.emote = d.emoji; rp.emoteTime = 1.6; } });
     socket.on('chat', (d) => { addChatMessage(d.name, d.msg, d.color || '#06b6d4'); playSound('chat'); });
     socket.on('newHost', (id) => { state.isHost = (id === socket.id); });
-    return window.socket;
 }
 function addRemotePlayer(pl) {
     if (state.otherPlayers[pl.id]) return; const charObj = createCharacterMesh(pl.color, false, pl.costume); charObj.group.position.set(pl.x, pl.y, pl.z); scene.add(charObj.group); state.otherPlayers[pl.id] = { ...pl, charObj };
@@ -986,62 +1007,26 @@ function addRemotePlayer(pl) {
 }
 function removeRemotePlayer(id) { const rp = state.otherPlayers[id]; if (!rp) return; scene.remove(rp.charObj.group); document.getElementById('tag_' + id)?.remove(); delete state.otherPlayers[id]; }
 
-function startOfflineMode(name, customCode) {
-    state.roomCode = customCode || Math.random().toString(36).substring(2, 6).toUpperCase();
-    state.isHost = true;
-    state.player.name = name;
-    state.player.color = AVATAR_COLORS[selectedColorIndex].hex;
-    document.getElementById('netModeBadge').textContent = 'Mode Solo / Offline';
-    enterGame({ players: [] });
-}
-
 window.createRoom = () => {
-    const name = document.getElementById('playerNameInput').value.trim() || 'Penjelajah';
-    const sock = connectSocket();
-    if (!sock) return startOfflineMode(name);
-
-    let fallbackTimer = setTimeout(() => {
-        if (!state.started) startOfflineMode(name);
-    }, 1500);
-
-    const doCreate = () => {
-        clearTimeout(fallbackTimer);
-        sock.emit('createRoom', { name, color: AVATAR_COLORS[selectedColorIndex].hex, costume: selectedCostumeIndex }, (res) => {
-            if (!res.ok) return showToast('❌ ' + res.error);
-            state.roomCode = res.code; state.isHost = true; state.player.id = res.player.id; Object.assign(state.player, res.player); enterGame(res.room);
-        });
-    };
-    if (sock.connected) doCreate(); else sock.once('connect', doCreate);
+    const name = document.getElementById('playerNameInput').value.trim() || 'Penjelajah'; connectSocket();
+    const doCreate = () => socket.emit('createRoom', { name, color: AVATAR_COLORS[selectedColorIndex].hex, costume: selectedCostumeIndex }, (res) => {
+        if (!res.ok) return showToast('❌ ' + res.error); state.roomCode = res.code; state.isHost = true; state.player.id = res.player.id; Object.assign(state.player, res.player); enterGame(res.room);
+    });
+    if (socket.connected) doCreate(); else socket.once('connect', doCreate);
 };
-
 window.joinRoom = () => {
-    const code = document.getElementById('roomCodeInput').value.trim().toUpperCase();
-    if (!code) return showToast('Masukkan kode room');
-    const name = document.getElementById('playerNameInput').value.trim() || 'Penjelajah';
-    const sock = connectSocket();
-    if (!sock) return startOfflineMode(name, code);
-
-    let fallbackTimer = setTimeout(() => {
-        if (!state.started) startOfflineMode(name, code);
-    }, 1500);
-
-    const doJoin = () => {
-        clearTimeout(fallbackTimer);
-        sock.emit('joinRoom', { code, name, color: AVATAR_COLORS[selectedColorIndex].hex, costume: selectedCostumeIndex }, (res) => {
-            if (!res.ok) return showToast('❌ ' + res.error);
-            state.roomCode = res.code; state.isHost = (res.room.host === sock.id); state.player.id = res.player.id; Object.assign(state.player, res.player); enterGame(res.room);
-        });
-    };
-    if (sock.connected) doJoin(); else sock.once('connect', doJoin);
+    const code = document.getElementById('roomCodeInput').value.trim().toUpperCase(); if (!code) return showToast('Masukkan kode room'); const name = document.getElementById('playerNameInput').value.trim() || 'Penjelajah'; connectSocket();
+    const doJoin = () => socket.emit('joinRoom', { code, name, color: AVATAR_COLORS[selectedColorIndex].hex, costume: selectedCostumeIndex }, (res) => {
+        if (!res.ok) return showToast('❌ ' + res.error); state.roomCode = res.code; state.isHost = (res.room.host === socket.id); state.player.id = res.player.id; Object.assign(state.player, res.player); enterGame(res.room);
+    });
+    if (socket.connected) doJoin(); else socket.once('connect', doJoin);
 };
-
 function enterGame(room) {
-    if (state.started) return;
     document.getElementById('screenLanding').classList.add('hidden'); document.getElementById('gameHUD').classList.remove('hidden'); document.getElementById('roomBadge').classList.remove('hidden'); document.getElementById('timeOfDayBadge').classList.remove('hidden'); document.getElementById('displayRoomCode').textContent = state.roomCode;
     state.started = true; initThree(); updateStatsHUD(); updateLeaderboard();
     playerMeshObj.group.position.set(state.player.x, state.player.y, state.player.z);
-    (room.players || []).forEach(pl => { if (window.socket && pl.id !== socket.id) addRemotePlayer(pl); });
-    updateLeaderboard(); playSound('levelup'); showToast(`Selamat datang di Nusantara (${state.roomCode})!`);
+    (room.players || []).forEach(pl => { if (pl.id !== socket.id) addRemotePlayer(pl); });
+    updateLeaderboard(); playSound('levelup'); showToast(`Selamat datang di room ${state.roomCode}!`);
 }
 
 // ============ GAME LOOP ============
@@ -1055,26 +1040,18 @@ function updateGame(dt) {
     if (keys['w'] || keys['arrowup']) mz -= 1; if (keys['s'] || keys['arrowdown']) mz += 1; if (keys['a'] || keys['arrowleft']) mx -= 1; if (keys['d'] || keys['arrowright']) mx += 1;
     const mag = Math.hypot(mx, mz); if (mag > 1) { mx /= mag; mz /= mag; }
     const cos = Math.cos(state.cameraYaw), sin = Math.sin(state.cameraYaw); const wx = mx * cos - mz * sin, wz = mx * sin + mz * cos;
-    const speed = (p.speedBonus + 6) * (keys['shift'] ? 1.7 : 1) * dt; p.x += wx * speed; p.z += wz * speed; if (wx !== 0 || wz !== 0) p.rotY = Math.atan2(wx, wz);
+    const speed = (p.speedBonus + 6) * (keys['shift'] ? 2.2 : 1) * dt; p.x += wx * speed; p.z += wz * speed; if (wx !== 0 || wz !== 0) p.rotY = Math.atan2(wx, wz);
     p.vy -= 28 * dt; p.y += p.vy * dt; if (p.y < 1.65) { p.y = 1.65; p.vy = 0; }
     resolveEntityCollisions(p, 0.85, { inCave, skipId: p.id });
-
-    playerMeshObj.group.position.set(p.x, p.y, p.z); 
-    playerMeshObj.group.rotation.y = p.rotY;
+    playerMeshObj.group.position.set(p.x, p.y, p.z); playerMeshObj.group.rotation.y = p.rotY;
+    if (p.swingAnim > 0) { p.swingAnim -= dt; playerMeshObj.rightArm.rotation.z = -0.28 - Math.sin((0.25 - p.swingAnim) * 20) * 1.2; } else { playerMeshObj.rightArm.rotation.z = -0.28; }
     
-    if (p.swingAnim > 0) { 
-        p.swingAnim -= dt; 
-        playerMeshObj.rightArm.rotation.z = -0.28 - Math.sin((0.25 - p.swingAnim) * 20) * 1.2; 
-    } else { 
-        playerMeshObj.rightArm.rotation.z = -0.28; 
-    }
-
+    // ANIMASI JALAN & LARI
     const isMoving = (Math.abs(wx) > 0.1 || Math.abs(wz) > 0.1);
     const isRunning = isMoving && keys['shift'];
-    
     if (isMoving) {
         const animSpeed = isRunning ? 0.025 : 0.012;
-        const swingAmp = isRunning ? 0.9 : 0.5; 
+        const swingAmp = isRunning ? 0.9 : 0.5;
         const swingAngle = Math.sin(performance.now() * animSpeed) * swingAmp;
         playerMeshObj.leftLeg.rotation.x = swingAngle;
         playerMeshObj.rightLeg.rotation.x = -swingAngle;
@@ -1084,11 +1061,10 @@ function updateGame(dt) {
         const bobSpeed = isRunning ? 0.025 : 0.012;
         playerMeshObj.group.position.y += Math.abs(Math.sin(performance.now() * bobSpeed)) * bobAmp;
     } else {
-        playerMeshObj.leftLeg.rotation.x *= 0.8;
-        playerMeshObj.rightLeg.rotation.x *= 0.8;
-        playerMeshObj.leftArm.rotation.x *= 0.8;
-        playerMeshObj.rightArm.rotation.x *= 0.8;
+        playerMeshObj.leftLeg.rotation.x *= 0.8; playerMeshObj.rightLeg.rotation.x *= 0.8;
+        playerMeshObj.leftArm.rotation.x *= 0.8; playerMeshObj.rightArm.rotation.x *= 0.8;
     }
+
     Object.values(state.otherPlayers).forEach(rp => {
         if (!rp.charObj) return; rp.charObj.group.position.x += (rp.x - rp.charObj.group.position.x) * 0.15; rp.charObj.group.position.z += (rp.z - rp.charObj.group.position.z) * 0.15; rp.charObj.group.position.y = rp.y + Math.sin(performance.now() * 0.008 + rp.x) * 0.03; rp.charObj.group.rotation.y = rp.rotY;
         if (rp.emoteTime > 0) rp.emoteTime -= dt; rp.charObj.group.visible = inCave ? rp.inCave : !rp.inCave;
@@ -1116,8 +1092,11 @@ function updateGame(dt) {
     }
     state.torches.forEach(t => { t.light.intensity = 1.5 + Math.sin(performance.now() * 0.008 + t.baseY) * 0.4; });
     updateDayNight(); updateMinimap(); updateLabels3D(); updateContextPromptUI();
-    const now = performance.now(); if (window.socket?.connected && now - lastNetSend > 100) { lastNetSend = now; socket.emit('move', { x: p.x, z: p.z, y: p.y, rotY: p.rotY, inCave, anim: 'walk' }); }
+    
+    // Jalankan AI NPC
     updateNPCs(dt);
+
+    const now = performance.now(); if (socket?.connected && now - lastNetSend > 100) { lastNetSend = now; socket.emit('move', { x: p.x, z: p.z, y: p.y, rotY: p.rotY, inCave, anim: 'walk' }); }
 }
 
 function updateNPCs(dt) {
@@ -1128,19 +1107,12 @@ function updateNPCs(dt) {
             return;
         }
         if (npc.type === 'love' && state.partner === npc.id) {
-            const dx = p.x - npc.x;
-            const dz = p.z - npc.z;
-            const dist = Math.hypot(dx, dz);
+            const dx = p.x - npc.x; const dz = p.z - npc.z; const dist = Math.hypot(dx, dz);
             if (dist > 2.5) {
-                npc.x += (dx / dist) * 3 * dt;
-                npc.z += (dz / dist) * 3 * dt;
-                npc.charObj.group.rotation.y = Math.atan2(dx, dz);
-                npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5;
-                npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5;
+                npc.x += (dx / dist) * 3 * dt; npc.z += (dz / dist) * 3 * dt; npc.charObj.group.rotation.y = Math.atan2(dx, dz);
+                npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5; npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5;
             } else {
-                npc.charObj.leftLeg.rotation.x *= 0.8;
-                npc.charObj.rightLeg.rotation.x *= 0.8;
-                npc.charObj.group.rotation.y = Math.atan2(p.x - npc.x, p.z - npc.z);
+                npc.charObj.leftLeg.rotation.x *= 0.8; npc.charObj.rightLeg.rotation.x *= 0.8; npc.charObj.group.rotation.y = Math.atan2(p.x - npc.x, p.z - npc.z);
             }
             npc.charObj.group.position.set(npc.x, 1.65, npc.z);
             return;
@@ -1148,35 +1120,20 @@ function updateNPCs(dt) {
         if (npc.type === 'builder') {
             const unfinished = state.buildings.find(b => b.progress < 100);
             if (unfinished) {
-                const dx = unfinished.x - npc.x;
-                const dz = unfinished.z - npc.z;
-                const dist = Math.hypot(dx, dz);
+                const dx = unfinished.x - npc.x; const dz = unfinished.z - npc.z; const dist = Math.hypot(dx, dz);
                 if (dist > 4) {
-                    npc.x += (dx / dist) * 2 * dt;
-                    npc.z += (dz / dist) * 2 * dt;
-                    npc.charObj.group.rotation.y = Math.atan2(dx, dz);
-                    npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5;
-                    npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5;
-                    npc.charObj.rightArm.rotation.x = 0;
+                    npc.x += (dx / dist) * 2 * dt; npc.z += (dz / dist) * 2 * dt; npc.charObj.group.rotation.y = Math.atan2(dx, dz);
+                    npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5; npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5; npc.charObj.rightArm.rotation.x = 0;
                 } else {
-                    npc.charObj.leftLeg.rotation.x *= 0.8;
-                    npc.charObj.rightLeg.rotation.x *= 0.8;
-                    npc.charObj.group.rotation.y = Math.atan2(dx, dz);
+                    npc.charObj.leftLeg.rotation.x *= 0.8; npc.charObj.rightLeg.rotation.x *= 0.8; npc.charObj.group.rotation.y = Math.atan2(dx, dz);
                     npc.charObj.rightArm.rotation.x = Math.abs(Math.sin(performance.now() * 0.01)) * 1.5;
                     unfinished.progress += 3 * dt;
                     if (!unfinished.mesh) {
-                        unfinished.mesh = createTraditionalHouse(0xd97706);
-                        unfinished.mesh.position.set(unfinished.x, 0.5, unfinished.z);
-                        unfinished.mesh.scale.set(0.1, 0.1, 0.1);
-                        overworldGroup.add(unfinished.mesh);
-                        unfinished.siteMesh.visible = false;
+                        unfinished.mesh = createTraditionalHouse(0xd97706); unfinished.mesh.position.set(unfinished.x, 0.5, unfinished.z); unfinished.mesh.scale.set(0.1, 0.1, 0.1); overworldGroup.add(unfinished.mesh); unfinished.siteMesh.visible = false;
                     }
-                    const scale = Math.min(1, unfinished.progress / 100);
-                    unfinished.mesh.scale.set(scale, scale, scale);
+                    const scale = Math.min(1, unfinished.progress / 100); unfinished.mesh.scale.set(scale, scale, scale);
                     if (unfinished.progress >= 100 && !unfinished.completed) {
-                        unfinished.completed = true;
-                        addChatMessage('SISTEM', '🏠 Bangunan megah baru saja selesai dibangun!', '#10b981');
-                        showToast('🏠 Pembangun menyelesaikan rumah baru!');
+                        unfinished.completed = true; addChatMessage('SISTEM', '🏠 Bangunan megah baru saja selesai dibangun!', '#10b981'); showToast('🏠 Pembangun menyelesaikan rumah baru!');
                         addBoxCollider(OVERWORLD_OBB_COLLIDERS, unfinished.x, unfinished.z, 5.4, 4.4, 0, 'house_new');
                     }
                 }
@@ -1212,31 +1169,12 @@ function updateLabels3D() {
 function updateLeaderboard() {
     const box = document.getElementById('leaderboardRows'); if (!box) return;
     const all = [{ name: state.player.name, lvl: state.player.lvl, isMe: true }, ...Object.values(state.otherPlayers).map(o => ({ name: o.name, lvl: o.lvl || 1 }))].sort((a, b) => b.lvl - a.lvl);
-    box.innerHTML = all.map((p, i) => `<div class="flex justify-between items-center ${p.isMe ? 'text-amber-300' : 'text-slate-300'}"><span class="truncate">${i + 1}. ${escapeHtml(p.name)}</span><span class="font-mono text-emerald-400">Lv${p.lvl}</span></div>`).join('');
+    box.innerHTML = all.map((p, i) => `<div class="flex justify-between items-center ${p.isMe ? 'text-amber-300' : 'text-slate-300'}"><span class="truncate">${escapeHtml(p.name)}</span><span class="font-mono text-emerald-400">Lv${p.lvl}</span></div>`).join('');
     document.getElementById('playerOnlineCount').textContent = `${all.length}/21`;
 }
 
-window.buyFood = (type, price) => {
-    const p = state.player;
-    if (p.gold < price) { showToast('Gold tidak cukup!'); playSound('hurt'); return; }
-    p.gold -= price;
-    if (type === 'nasi') { p.hp = p.maxHp; showToast('🍛 Nyam! HP penuh!'); }
-    else if (type === 'sate') { p.hp = Math.min(p.maxHp, p.hp + 50); showToast('🍖 Nyam! +50 HP'); }
-    else if (type === 'bunga') { p.crystal += 1; showToast('🌹 Bunga didapat! (Bicara ke Dewi Ayu)'); }
-    updateStatsHUD(); playSound('coin');
-    document.getElementById('foodShopModal').classList.add('hidden');
-};
-
-window.startJob = (type) => {
-    state.activeJob = { type: type, progress: 0 };
-    showToast(`Pekerjaan diterima! ${type === 'kayu' ? 'Tebang 5 pohon' : 'Tambang 5 batu'}`);
-    document.getElementById('jobModal').classList.add('hidden');
-    playSound('click');
-};
-
 // ============ INPUT ============
 window.addEventListener('keydown', (e) => {
-    if (document.activeElement?.tagName === 'INPUT') return;
     const k = e.key.toLowerCase(); keys[k] = true;
     if (k === ' ') { e.preventDefault(); triggerJump(); }
     if (k === 'f') handlePrimaryAction();
@@ -1245,6 +1183,34 @@ window.addEventListener('keydown', (e) => {
     if (k === 'e') triggerContextPrompt();
 });
 window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+// Drag Camera logic
+let isDraggingCamera = false;
+let previousMousePosition = { x: 0, y: 0 };
+window.addEventListener('mousedown', (e) => {
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.closest('#gameHUD') || e.target.closest('#joystickContainer')) return;
+    isDraggingCamera = true; previousMousePosition = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('mousemove', (e) => {
+    if (!isDraggingCamera) return;
+    const deltaX = e.clientX - previousMousePosition.x;
+    state.cameraYaw -= deltaX * 0.005;
+    previousMousePosition = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('mouseup', () => { isDraggingCamera = false; });
+let previousTouchPosition = { x: 0, y: 0 };
+window.addEventListener('touchstart', (e) => {
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.closest('#gameHUD') || e.target.closest('#joystickContainer')) return;
+    isDraggingCamera = true; previousTouchPosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}, { passive: false });
+window.addEventListener('touchmove', (e) => {
+    if (!isDraggingCamera) return;
+    const deltaX = e.touches[0].clientX - previousTouchPosition.x;
+    state.cameraYaw -= deltaX * 0.005;
+    previousTouchPosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}, { passive: false });
+window.addEventListener('touchend', () => { isDraggingCamera = false; });
+
 (function setupJoystick() {
     const container = document.getElementById('joystickContainer'); const knob = document.getElementById('joystickKnob'); if (!container || !knob) return; let active = false, cx = 0, cy = 0;
     const start = (x, y) => { active = true; const r = container.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(x, y); };
@@ -1261,4 +1227,3 @@ window.addEventListener('DOMContentLoaded', () => { animate(); });
 </script>
 </body>
 </html>
-```[cite: 2]
