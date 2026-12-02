@@ -25,6 +25,40 @@ const io = new Server(server, {
 // Sajikan folder public/ sebagai static
 app.use(express.static(path.join(__dirname, 'public')));
 
+// ============ AI CHAT ENDPOINT ============
+app.post('/api/ai-chat', async (req, res) => {
+  const { npcName, npcRole, message } = req.body;
+  
+  // Ambil API Key dari Environment Variable (jangan tulis kuncinya di sini!)
+  const apiKey = process.env.OPENAI_API_KEY; 
+  if (!apiKey) return res.json({ reply: "Maaf, otak AI saya belum dipasang (API Key kosong)." });
+
+  try {
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini', // Model murah dan cepat
+        messages: [
+          { role: 'system', content: `Kamu adalah ${npcName}, seorang ${npcRole} di dalam game 3D "Nusantara". Jawab dengan bahasa Indonesia yang santai, ramah, dan maksimal 2 kalimat pendek. Jangan pernah keluar dari karakter.` },
+          { role: 'user', content: message }
+        ],
+        max_tokens: 100
+      })
+    });
+
+    const data = await response.json();
+    const reply = data.choices[0].message.content;
+    res.json({ reply });
+  } catch (error) {
+    console.error(error);
+    res.json({ reply: "Aduh, kepalaku pusing. Coba tanya lagi nanti ya." });
+  }
+});
+
 // Health check (dipakai Render untuk cek server hidup)
 app.get('/health', (req, res) => res.status(200).send('OK'));
 
