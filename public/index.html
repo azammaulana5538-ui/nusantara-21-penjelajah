@@ -794,6 +794,9 @@ function openNPCDialog(npc) {
     const textEl = document.getElementById('npcText'); 
     const optionsEl = document.getElementById('npcOptions'); 
     optionsEl.innerHTML = '';
+      // Reset input chat
+    const chatInp = document.getElementById('npcChatInput');
+    if (chatInp) chatInp.value = '';
     const p = state.player;
 
     // LOGIKA TIAP NPC
@@ -1229,6 +1232,44 @@ window.addEventListener('touchend', () => { isDraggingCamera = false; });
     window.addEventListener('mouseup', end);
 })();
 window.addEventListener('DOMContentLoaded', () => { animate(); });
+  // ============ FUNGSI TANYA AI ============
+window.askAIChat = async () => {
+    const input = document.getElementById('npcChatInput');
+    const btn = document.getElementById('npcChatBtn');
+    const textEl = document.getElementById('npcText');
+    const message = input.value.trim();
+    
+    if (!message) return;
+    
+    // Ambil data NPC yang sedang aktif
+    const npcName = document.getElementById('npcName').textContent;
+    const npcRole = document.getElementById('npcRole').textContent;
+
+    // Loading state
+    input.value = '';
+    textEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${npcName} sedang berpikir...`;
+    btn.disabled = true;
+    btn.textContent = '...';
+
+    try {
+        const res = await fetch('/api/ai-chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ npcName, npcRole, message })
+        });
+        const data = await res.json();
+        
+        // Tampilkan jawaban AI
+        textEl.textContent = `"${data.reply}"`;
+        playSound('npc');
+    } catch (e) {
+        textEl.textContent = "Aduh, koneksi ke AI terputus.";
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Tanya';
+        input.focus();
+    }
+};
 </script>
 </body>
 </html>
