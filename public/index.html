@@ -445,7 +445,7 @@ setupCostumePicker(); setupColorPicker();
 // ============ STATE ============
 const ISLAND_RADIUS = 880; const CAVE_PORTAL_POS = { x: 60, z: -60 }; const CAVE_ARENA_HALF = 61.5; const CAVE_SPAWN_POS = { x: 0, z: 30 }; const CAVE_EXIT_POS = { x: 0, z: 54 };
 const state = {
-    started: false, roomCode: '', isHost: false, inCave: false, caveLevel: 1, savedOverworldPos: { x: 50, z: -50 }, cameraYaw: 0,
+   started: false, roomCode: '', isHost: false, inCave: false, caveLevel: 1, savedOverworldPos: { x: 50, z: -50 }, cameraYaw: 0, cameraPitch: 0.4,
     player: { id: 'p_'+Math.random().toString(36).substr(2,6), name: 'Penjelajah', color: '#f59e0b', x: 0, y: 1.65, z: 25, vy: 0, rotY: Math.PI, hp: 100, maxHp: 100, atk: 12, def: 0, speedBonus: 0, harvestMult: 1, lvl: 1, xp: 0, nextXp: 100, gold: 25, wood: 5, stone: 2, crystal: 0, weaponTier: 0, armorTier: 0, toolTier: 0, emote: '', emoteTime: 0, swingAnim: 0, invulnTimer: 0 },
     quest: null, otherPlayers: {}, resources: [], monsters: [], npcs: [], torches: [], houseWindows: [], clouds: [], particles: [],
     partner: null,
