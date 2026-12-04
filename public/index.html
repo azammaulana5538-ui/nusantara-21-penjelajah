@@ -646,18 +646,20 @@ function buildIslandWorld() {
     const monPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.45, 8.5, 16), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.22 })); monPillar.position.set(0, 6.4, 0); monPillar.castShadow = true; overworldGroup.add(monPillar); CAMERA_OBSTACLE_MESHES.push(monPillar);
     const monOrb = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 1), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 })); monOrb.position.set(0, 11.6, 0); overworldGroup.add(monOrb); addBoxCollider(OVERWORLD_OBB_COLLIDERS, 0, 0, 2.75, 2.75, 0, 'monument');
     const houseCoords = [{ x: -34, z: -18, rot: 0.5, roof: 0xb91c1c }, { x: 36, z: 12, rot: -0.6, roof: 0xd97706 }, { x: -38, z: 24, rot: 1.1, roof: 0x0f766e }, { x: 18, z: 36, rot: -1.2, roof: 0xb91c1c }];
-    houseCoords.forEach(h => { const hg = createTraditionalHouse(h.roof); hg.position.set(h.x, 0.5, h.z); hg.rotation.y = h.rot; overworldGroup.add(hg); addBoxCollider(OVERWORLD_OBB_COLLIDERS, h.x, h.z, 5.4, 4.4, h.rot, 'house'); });
-    const torchCoords = [[-14, -14], [14, -14], [-14, 14], [14, 14], [28, -28], [44, -44], [52, -68], [68, -52]]; torchCoords.forEach(([tx, tz]) => createTorch(tx, tz, overworldGroup));
-    const flowerColors = [0xf43f5e, 0xfacc15, 0x38bdf8, 0xc084fc, 0xfb923c];
-    for (let i = 0; i < 160; i++) { const ang = Math.random() * Math.PI * 2; const dist = 38 + Math.random() * 240; const fx = Math.cos(ang) * dist; const fz = Math.sin(ang) * dist; if (Math.hypot(fx - CAVE_PORTAL_POS.x, fz - CAVE_PORTAL_POS.z) < 15) continue; const fg = new THREE.Group(); fg.position.set(fx, 0.55, fz); const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55 + Math.random() * 0.4, 1), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 })); bush.scale.set(1.2, 0.7, 1.2); fg.add(bush); if (i % 2 === 0) { const bloom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), new THREE.MeshStandardMaterial({ color: flowerColors[i % flowerColors.length], roughness: 0.5 })); bloom.position.y = 0.35; fg.add(bloom); } overworldGroup.add(fg); }
-    const rockTex = createHDTexture({ base: '#64748b', patterns: [{ type: 'noise', count: 20000, variance: 55 }, { type: 'cobble', count: 320, colors: ['#475569', '#64748b', '#334155', '#94a3b8'] }], repeat: 12, size: 1024 });
-    const mountainConfigs = [{ x: -350, z: -380, r: 240, h: 220, c: 0x334155, snow: true }, { x: 380, z: -350, r: 280, h: 250, c: 0x1e293b, snow: true }, { x: -420, z: 360, r: 260, h: 210, c: 0x166534, snow: true }, { x: 440, z: 400, r: 300, h: 270, c: 0x1e293b, snow: true }, { x: -180, z: -250, r: 180, h: 160, c: 0x475569, snow: false }, { x: 220, z: 240, r: 190, h: 175, c: 0x166534, snow: false }, { x: -280, z: 120, r: 210, h: 190, c: 0x334155, snow: true }, { x: 290, z: -140, r: 220, h: 200, c: 0x334155, snow: true }];
-    mountainConfigs.forEach(mc => {
-        const mGroup = new THREE.Group(); mGroup.position.set(mc.x, 0, mc.z); const mGeo = new THREE.ConeGeometry(mc.r, mc.h, 96, 48); const posAttr = mGeo.attributes.position; const vertex = new THREE.Vector3();
-        for (let i = 0; i < posAttr.count; i++) { vertex.fromBufferAttribute(posAttr, i); if (vertex.y > -mc.h / 2 + 12) { const noise = Math.sin(vertex.x * 0.045) * Math.cos(vertex.z * 0.045) * 14 + Math.sin(vertex.y * 0.07) * 8; vertex.x += noise; vertex.z += noise * 0.85; } posAttr.setXYZ(i, vertex.x, vertex.y, vertex.z); }
-        mGeo.computeVertexNormals(); const mMat = new THREE.MeshStandardMaterial({ color: mc.c, map: rockTex, bumpMap: rockTex, bumpScale: 2.2, roughness: 0.88, metalness: 0.06 }); const mountainMesh = new THREE.Mesh(mGeo, mMat); mountainMesh.position.y = mc.h / 2 - 2; mountainMesh.castShadow = true; mountainMesh.receiveShadow = true; mGroup.add(mountainMesh); CAMERA_OBSTACLE_MESHES.push(mountainMesh);
-        if (mc.snow) { const snowGeo = new THREE.ConeGeometry(mc.r * 0.44, mc.h * 0.38, 64, 24); const snowMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.55 }); const snowMesh = new THREE.Mesh(snowGeo, snowMat); snowMesh.position.y = mc.h - mc.h * 0.19; snowMesh.castShadow = true; mGroup.add(snowMesh); }
-        overworldGroup.add(mGroup); addCircleCollider(OVERWORLD_CIRCLE_COLLIDERS, mc.x, mc.z, mc.r * 1.03, 'mountain');
+       houseCoords.forEach(h => { 
+        const hg = createTraditionalHouse(h.roof); 
+        hg.position.set(h.x, 0.5, h.z); 
+        hg.rotation.y = h.rot; 
+        overworldGroup.add(hg); 
+        
+        // Tambahkan collider untuk masing-masing dinding yang sudah dirotasi
+        hg.userData.wallColliders.forEach(c => {
+            const cos = Math.cos(h.rot);
+            const sin = Math.sin(h.rot);
+            const wx = h.x + c.x * cos + c.z * sin;
+            const wz = h.z - c.x * sin + c.z * cos;
+            addBoxCollider(OVERWORLD_OBB_COLLIDERS, wx, wz, c.hw, c.hd, h.rot, 'house_wall'); 
+        });
     });
     const portalGroup = new THREE.Group(); const portalRot = Math.atan2(-CAVE_PORTAL_POS.x, -CAVE_PORTAL_POS.z); portalGroup.position.set(CAVE_PORTAL_POS.x, 0.5, CAVE_PORTAL_POS.z); portalGroup.rotation.y = portalRot;
     const archMat = new THREE.MeshStandardMaterial({ map: rockTex, color: 0x334155, roughness: 0.78 }); const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 13, 5.5), archMat); leftPillar.position.set(-5.8, 6.5, 0); leftPillar.castShadow = true; CAMERA_OBSTACLE_MESHES.push(leftPillar);
@@ -1210,7 +1212,9 @@ function updateNPCs(dt) {
                     const scale = Math.min(1, unfinished.progress / 100); unfinished.mesh.scale.set(scale, scale, scale);
                     if (unfinished.progress >= 100 && !unfinished.completed) {
                         unfinished.completed = true; addChatMessage('SISTEM', '🏠 Bangunan megah baru saja selesai dibangun!', '#10b981'); showToast('🏠 Pembangun menyelesaikan rumah baru!');
-                        addBoxCollider(OVERWORLD_OBB_COLLIDERS, unfinished.x, unfinished.z, 5.4, 4.4, 0, 'house_new');
+                                                    unfinished.mesh.userData.wallColliders.forEach(c => {
+                                addBoxCollider(OVERWORLD_OBB_COLLIDERS, unfinished.x + c.x, unfinished.z + c.z, c.hw, c.hd, 0, 'house_wall');
+                            });
                     }
                 }
                 npc.charObj.group.position.set(npc.x, 1.65, npc.z);
