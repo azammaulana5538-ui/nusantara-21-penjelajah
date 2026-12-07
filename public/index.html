@@ -1082,21 +1082,29 @@ function animate() {
 }
 function updateGame(dt) {
     const p = state.player; const inCave = state.inCave;
+        // --- PERGERAKAN KAMERA (FIX TOTAL) ---
     let mx = joystickVec.x;
     let mz = -joystickVec.z; // Joystick ke atas = Maju
-    
+
+    // Input W A S D
     if (keys['w'] || keys['arrowup']) mz += 1;
     if (keys['s'] || keys['arrowdown']) mz -= 1;
     if (keys['a'] || keys['arrowleft']) mx -= 1;
     if (keys['d'] || keys['arrowright']) mx += 1;
-    
-    const mag = Math.hypot(mx, mz); 
+
+    // Normalisasi agar gerak diagonal tidak lebih cepat
+    const mag = Math.hypot(mx, mz);
     if (mag > 1) { mx /= mag; mz /= mag; }
+
+    // Rumus konversi arah input ke arah 3D berdasarkan rotasi kamera
+    const cos = Math.cos(state.cameraYaw);
+    const sin = Math.sin(state.cameraYaw);
     
-    const cos = Math.cos(state.cameraYaw), sin = Math.sin(state.cameraYaw); 
-    // Rumus baru agar W selalu maju menjauhi kamera
-    const wx = mx * cos + mz * sin; 
-    const wz = -mx * sin + mz * cos;
+    // PERBAIKAN RUMUS: Tanda minus dan plus disesuaikan dengan sumbu kamera
+    const wx = (mx * cos) - (mz * sin);
+    const wz = -(mx * sin) - (mz * cos);
+
+    // Kecepatan (biarkan kode aslimu di bawah ini)
     const speed = (p.speedBonus + 6) * (keys['shift'] ? 2.2 : 1) * dt; p.x += wx * speed; p.z += wz * speed; if (wx !== 0 || wz !== 0) p.rotY = Math.atan2(wx, wz);
     p.vy -= 28 * dt; p.y += p.vy * dt; if (p.y < 1.65) { p.y = 1.65; p.vy = 0; }
     resolveEntityCollisions(p, 0.85, { inCave, skipId: p.id });
