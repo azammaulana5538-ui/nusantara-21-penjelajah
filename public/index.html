@@ -271,15 +271,17 @@ body { background-color: #050811; color: #f8fafc; overflow: hidden; margin: 0; p
       <div class="p-4 space-y-3.5">
         <div id="npcText" class="text-sm text-slate-200 leading-relaxed min-h-[56px] bg-slate-900/50 p-3 rounded-2xl border border-slate-800"></div>
         <div id="npcOptions" class="space-y-2"></div>
-        <div class="mt-3 flex gap-2">
-          <input type="text" id="npcChatInput" placeholder="Tanya apa saja ke NPC..." class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
-          <button onclick="askAIChat()" id="npcChatBtn" class="bg-emerald-500 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold hover:bg-emerald-400 active:scale-95 transition">Tanya</button>
-        </div>
+        <!-- Input Chat AI -->
+<div class="mt-3 flex gap-2">
+  <input type="text" id="npcChatInput" placeholder="Tanya apa saja ke NPC..." class="flex-1 bg-slate-900/90 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+  <button onclick="askAIChat()" id="npcChatBtn" class="bg-emerald-500 text-slate-950 px-3 py-2 rounded-xl text-xs font-bold hover:bg-emerald-400 active:scale-95 transition">Tanya</button>
+</div>
       </div>
     </div>
   </div>
 </main>
 
+<!-- MODAL TOKO MAKANAN -->
 <div id="foodShopModal" class="hidden absolute inset-0 z-30 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
   <div class="dialog-box glass-panel rounded-3xl border border-amber-500/50 shadow-2xl w-full max-w-sm overflow-hidden">
     <div class="flex items-center gap-3 p-4 border-b border-slate-700 bg-gradient-to-r from-amber-900/50 to-slate-900/70">
@@ -316,6 +318,7 @@ body { background-color: #050811; color: #f8fafc; overflow: hidden; margin: 0; p
   </div>
 </div>
 
+<!-- MODAL PAPAN PEKERJAAN -->
 <div id="jobModal" class="hidden absolute inset-0 z-30 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-4">
   <div class="dialog-box glass-panel rounded-3xl border border-cyan-500/50 shadow-2xl w-full max-w-sm overflow-hidden">
     <div class="flex items-center gap-3 p-4 border-b border-slate-700 bg-gradient-to-r from-cyan-900/50 to-slate-900/70">
@@ -342,6 +345,7 @@ body { background-color: #050811; color: #f8fafc; overflow: hidden; margin: 0; p
 </div>
 
 <script type="module">
+// ============ HELPER PENTING YANG HILANG ============
 function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
@@ -374,6 +378,7 @@ window.sendEmote = (emoji) => {
     if (window.socket?.connected) socket.emit('emote', emoji);
 };
 
+// ============ WEB AUDIO ============
 let soundEnabled = true;
 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
 const audioCtx = AudioContextClass ? new AudioContextClass() : null;
@@ -395,7 +400,8 @@ function playSound(type) {
             hurt: { t: 'square', f: [280, 95], d: 0.16, v: 0.2 },
             npc: { t: 'sine', f: [440, 660], d: 0.12, v: 0.12 },
             portal: { t: 'sine', f: [300, 600, 900], d: 0.35, v: 0.18 },
-            levelup: { t: 'sine', f: [392, 523, 659, 784, 1046], d: 0.55, v: 0.22 }
+            levelup: { t: 'sine', f: [392, 523, 659, 784, 1046], d: 0.55, v: 0.22 },
+            door: { t: 'triangle', f: [150, 120], d: 0.3, v: 0.2 }
         }[type];
         if (!p) return;
         osc.type = p.t; osc.frequency.setValueAtTime(p.f[0], now);
@@ -408,6 +414,7 @@ window.toggleSound = () => { soundEnabled = !soundEnabled; document.getElementBy
 function showToast(msg) { const t = document.getElementById('toast'); document.getElementById('toastMsg').textContent = msg; t.classList.remove('opacity-0', 'pointer-events-none'); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('opacity-0', 'pointer-events-none'), 3200); }
 window.copyRoomCode = () => { if (!state.roomCode) return; navigator.clipboard.writeText(state.roomCode); showToast(`Kode Room ${state.roomCode} disalin!`); };
 
+// ============ KOSTUM & WARNA ============
 const AVATAR_COLORS = [{ name: 'Emas', hex: '#f59e0b' }, { name: 'Zamrud', hex: '#10b981' }, { name: 'Samudra', hex: '#06b6d4' }, { name: 'Merah', hex: '#ef4444' }, { name: 'Anggrek', hex: '#8b5cf6' }, { name: 'Mentari', hex: '#eab308' }];
 let selectedColorIndex = 0;
 const QBIT_COSTUMES = [
@@ -436,6 +443,7 @@ function setupCostumePicker() {
 }
 setupCostumePicker(); setupColorPicker();
 
+// ============ STATE ============
 const ISLAND_RADIUS = 880; const CAVE_PORTAL_POS = { x: 60, z: -60 }; const CAVE_ARENA_HALF = 61.5; const CAVE_SPAWN_POS = { x: 0, z: 30 }; const CAVE_EXIT_POS = { x: 0, z: 54 };
 const state = {
    started: false, roomCode: '', isHost: false, inCave: false, caveLevel: 1, savedOverworldPos: { x: 50, z: -50 }, cameraYaw: 0, cameraPitch: 0.4,
@@ -444,8 +452,10 @@ const state = {
     partner: null,
     activeJob: null,
     buildings: [],
+    doors: []
 };
 
+// ============ COLLISION ============
 const OVERWORLD_CIRCLE_COLLIDERS = []; const OVERWORLD_OBB_COLLIDERS = []; const CAVE_CIRCLE_COLLIDERS = []; const CAVE_OBB_COLLIDERS = []; const CAMERA_OBSTACLE_MESHES = []; const CAVE_CAMERA_OBSTACLES = [];
 function addCircleCollider(list, x, z, r, tag = '') { list.push({ x, z, r, tag }); }
 function addBoxCollider(list, x, z, halfW, halfD, rotY = 0, tag = '') { list.push({ x, z, halfW, halfD, rotY, cos: Math.cos(-rotY), sin: Math.sin(-rotY), cosInv: Math.cos(rotY), sinInv: Math.sin(rotY), tag }); }
@@ -488,6 +498,7 @@ function resolveEntityCollisions(entity, radius = 0.85, options = {}) {
     }
 }
 
+// ============ THREE.JS ============
 let scene, camera, renderer, sunLight, hemiLight, ambientLight, waterMesh, starField, skyDomeMat;
 let overworldGroup, caveGroup, playerMeshObj, portalRingMesh, caveExitRingMesh;
 let cameraRaycaster = null;
@@ -535,73 +546,49 @@ function createTraditionalHouse(roofColor) {
     const woodTex = createHDTexture({ base: '#78350f', patterns: [{ type: 'planks', rows: 14 }, { type: 'noise', count: 6000, variance: 35 }], repeat: 2, size: 512 });
     const roofTex = createHDTexture({ base: '#' + roofColor.toString(16).padStart(6, '0'), patterns: [{ type: 'tiles' }, { type: 'noise', count: 5000, variance: 30 }], repeat: 3, size: 512 });
     
-    const W = 22;
-    const H = 12;
-    const D = 18;
-    const wallThick = 1;
-
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 }));
-    floor.position.y = 0.25; floor.receiveShadow = true; group.add(floor);
+    const W = 22, H = 12, D = 18, wallThick = 1;
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(W, 0.5, D), new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 })); floor.position.y = 0.25; floor.receiveShadow = true; group.add(floor);
 
     const wallMat = new THREE.MeshStandardMaterial({ map: woodTex, bumpMap: woodTex, bumpScale: 0.15, roughness: 0.82 });
     const pillarMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.75 });
 
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(W, H, wallThick), wallMat);
-    backWall.position.set(0, H/2 + 0.5, -D/2 + wallThick/2);
-    backWall.castShadow = true; backWall.receiveShadow = true; group.add(backWall);
-    CAMERA_OBSTACLE_MESHES.push(backWall);
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(W, H, wallThick), wallMat); backWall.position.set(0, H/2 + 0.5, -D/2 + wallThick/2); backWall.castShadow = true; backWall.receiveShadow = true; group.add(backWall); CAMERA_OBSTACLE_MESHES.push(backWall);
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, H, D), wallMat); leftWall.position.set(-W/2 + wallThick/2, H/2 + 0.5, 0); leftWall.castShadow = true; leftWall.receiveShadow = true; group.add(leftWall); CAMERA_OBSTACLE_MESHES.push(leftWall);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, H, D), wallMat); rightWall.position.set(W/2 - wallThick/2, H/2 + 0.5, 0); rightWall.castShadow = true; rightWall.receiveShadow = true; group.add(rightWall); CAMERA_OBSTACLE_MESHES.push(rightWall);
 
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, H, D), wallMat);
-    leftWall.position.set(-W/2 + wallThick/2, H/2 + 0.5, 0);
-    leftWall.castShadow = true; leftWall.receiveShadow = true; group.add(leftWall);
-    CAMERA_OBSTACLE_MESHES.push(leftWall);
+    const doorWidth = 7; const sideWallWidth = (W - doorWidth) / 2;
+    const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(sideWallWidth, H, wallThick), wallMat); frontLeft.position.set(-W/2 + sideWallWidth/2, H/2 + 0.5, D/2 - wallThick/2); frontLeft.castShadow = true; frontLeft.receiveShadow = true; group.add(frontLeft); CAMERA_OBSTACLE_MESHES.push(frontLeft);
+    const frontRight = new THREE.Mesh(new THREE.BoxGeometry(sideWallWidth, H, wallThick), wallMat); frontRight.position.set(W/2 - sideWallWidth/2, H/2 + 0.5, D/2 - wallThick/2); frontRight.castShadow = true; frontRight.receiveShadow = true; group.add(frontRight); CAMERA_OBSTACLE_MESHES.push(frontRight);
 
-    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(wallThick, H, D), wallMat);
-    rightWall.position.set(W/2 - wallThick/2, H/2 + 0.5, 0);
-    rightWall.castShadow = true; rightWall.receiveShadow = true; group.add(rightWall);
-    CAMERA_OBSTACLE_MESHES.push(rightWall);
+    [[-W/2+1, -D/2+1], [W/2-1, -D/2+1], [-W/2+1, D/2-1], [W/2-1, D/2-1]].forEach(([px, pz]) => { const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.5, H+1, 1.5), pillarMat); pillar.position.set(px, (H+1)/2, pz); pillar.castShadow = true; group.add(pillar); });
 
-    const doorWidth = 7;
-    const sideWallWidth = (W - doorWidth) / 2;
+    const roofLower = new THREE.Mesh(new THREE.ConeGeometry(19, 7, 4), new THREE.MeshStandardMaterial({ map: roofTex, bumpMap: roofTex, bumpScale: 0.2, roughness: 0.72 })); roofLower.position.y = H + 3.5; roofLower.rotation.y = Math.PI / 4; roofLower.castShadow = true; CAMERA_OBSTACLE_MESHES.push(roofLower);
+    const roofUpper = new THREE.Mesh(new THREE.ConeGeometry(10, 6, 4), new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.68 })); roofUpper.position.y = H + 8; roofUpper.rotation.y = Math.PI / 4; roofUpper.castShadow = true;
 
-    const frontLeft = new THREE.Mesh(new THREE.BoxGeometry(sideWallWidth, H, wallThick), wallMat);
-    frontLeft.position.set(-W/2 + sideWallWidth/2, H/2 + 0.5, D/2 - wallThick/2);
-    frontLeft.castShadow = true; frontLeft.receiveShadow = true; group.add(frontLeft);
-    CAMERA_OBSTACLE_MESHES.push(frontLeft);
+    const winMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.2, roughness: 0.3 }); const winLeft = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 0.5), winMat); winLeft.position.set(-6, 6, D/2); const winRight = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 0.5), winMat); winRight.position.set(6, 6, D/2); state.houseWindows.push(winMat);
 
-    const frontRight = new THREE.Mesh(new THREE.BoxGeometry(sideWallWidth, H, wallThick), wallMat);
-    frontRight.position.set(W/2 - sideWallWidth/2, H/2 + 0.5, D/2 - wallThick/2);
-    frontRight.castShadow = true; frontRight.receiveShadow = true; group.add(frontRight);
-    CAMERA_OBSTACLE_MESHES.push(frontRight);
-
-    [[-W/2+1, -D/2+1], [W/2-1, -D/2+1], [-W/2+1, D/2-1], [W/2-1, D/2-1]].forEach(([px, pz]) => { 
-        const pillar = new THREE.Mesh(new THREE.BoxGeometry(1.5, H+1, 1.5), pillarMat); 
-        pillar.position.set(px, (H+1)/2, pz); pillar.castShadow = true; group.add(pillar); 
-    });
-
-    const roofLower = new THREE.Mesh(new THREE.ConeGeometry(19, 7, 4), new THREE.MeshStandardMaterial({ map: roofTex, bumpMap: roofTex, bumpScale: 0.2, roughness: 0.72 })); 
-    roofLower.position.y = H + 3.5; roofLower.rotation.y = Math.PI / 4; roofLower.castShadow = true; CAMERA_OBSTACLE_MESHES.push(roofLower);
-
-    const roofUpper = new THREE.Mesh(new THREE.ConeGeometry(10, 6, 4), new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.68 })); 
-    roofUpper.position.y = H + 8; roofUpper.rotation.y = Math.PI / 4; roofUpper.castShadow = true;
-
-    const winMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.2, roughness: 0.3 }); 
-    const winLeft = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 0.5), winMat); winLeft.position.set(-6, 6, D/2); 
-    const winRight = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 0.5), winMat); winRight.position.set(6, 6, D/2); 
-    state.houseWindows.push(winMat);
-
+    // === PINTU BISA DIBUKA/TUTUP ===
+    const doorPivot = new THREE.Group();
+    doorPivot.position.set(-doorWidth/2, 0, D/2 - wallThick/2);
+    const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(doorWidth, H - 1, 0.2), new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.7 }));
+    doorMesh.position.set(doorWidth/2, (H-1)/2, 0); // Posisi engsel di kiri
+    doorMesh.castShadow = true; doorMesh.receiveShadow = true;
+    doorPivot.add(doorMesh);
+    group.add(doorPivot);
+    
     group.add(roofLower, roofUpper, winLeft, winRight); 
     
     group.userData.wallColliders = [
-        { x: 0, z: -D/2 + wallThick/2, hw: W/2, hd: wallThick/2 },
-        { x: -W/2 + wallThick/2, z: 0, hw: wallThick/2, hd: D/2 },
-        { x: W/2 - wallThick/2, z: 0, hw: wallThick/2, hd: D/2 },
-        { x: -W/2 + sideWallWidth/2, z: D/2 - wallThick/2, hw: sideWallWidth/2, hd: wallThick/2 },
-        { x: W/2 - sideWallWidth/2, z: D/2 - wallThick/2, hw: sideWallWidth/2, hd: wallThick/2 }
+        { x: 0, z: -D/2 + wallThick/2, hw: W/2, hd: wallThick/2 }, { x: -W/2 + wallThick/2, z: 0, hw: wallThick/2, hd: D/2 }, { x: W/2 - wallThick/2, z: 0, hw: wallThick/2, hd: D/2 }, { x: -W/2 + sideWallWidth/2, z: D/2 - wallThick/2, hw: sideWallWidth/2, hd: wallThick/2 }, { x: W/2 - sideWallWidth/2, z: D/2 - wallThick/2, hw: sideWallWidth/2, hd: wallThick/2 }
     ];
+    
+    // Simpan data pintu ke state
+    group.userData.door = { pivot: doorPivot, isOpen: false, x: -doorWidth/2, z: D/2 - wallThick/2 };
+    group.userData.doorMesh = doorMesh;
 
     return group;
 }
+
 function createTorch(x, z, parentGroup) {
     const g = new THREE.Group(); g.position.set(x, 0.5, z);
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, 3.8, 12), new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.85 })); pole.position.y = 1.9; pole.castShadow = true;
@@ -628,20 +615,15 @@ function buildIslandWorld() {
     const houseCoords = [{ x: -34, z: -18, rot: 0.5, roof: 0xb91c1c }, { x: 36, z: 12, rot: -0.6, roof: 0xd97706 }, { x: -38, z: 24, rot: 1.1, roof: 0x0f766e }, { x: 18, z: 36, rot: -1.2, roof: 0xb91c1c }];
     houseCoords.forEach(h => { 
         const hg = createTraditionalHouse(h.roof); 
-        hg.position.set(h.x, 0.5, h.z); 
-        hg.rotation.y = h.rot; 
-        overworldGroup.add(hg); 
-        
-        hg.userData.wallColliders.forEach(c => {
-            const cos = Math.cos(h.rot);
-            const sin = Math.sin(h.rot);
-            const wx = h.x + c.x * cos + c.z * sin;
-            const wz = h.z - c.x * sin + c.z * cos;
-            addBoxCollider(OVERWORLD_OBB_COLLIDERS, wx, wz, c.hw, c.hd, h.rot, 'house_wall'); 
-        });
+        hg.position.set(h.x, 0.5, h.z); hg.rotation.y = h.rot; overworldGroup.add(hg); 
+        hg.userData.wallColliders.forEach(c => { const cos = Math.cos(h.rot); const sin = Math.sin(h.rot); const wx = h.x + c.x * cos + c.z * sin; const wz = h.z - c.x * sin + c.z * cos; addBoxCollider(OVERWORLD_OBB_COLLIDERS, wx, wz, c.hw, c.hd, h.rot, 'house_wall'); });
+        // Daftarkan pintu untuk interaksi
+        const doorWorldX = h.x + hg.userData.door.x * Math.cos(h.rot) + hg.userData.door.z * Math.sin(h.rot);
+        const doorWorldZ = h.z - hg.userData.door.x * Math.sin(h.rot) + hg.userData.door.z * Math.cos(h.rot);
+        state.doors.push({ x: doorWorldX, z: doorWorldZ, pivot: hg.userData.door.pivot, isOpen: false });
     });
+    
     const portalGroup = new THREE.Group(); const portalRot = Math.atan2(-CAVE_PORTAL_POS.x, -CAVE_PORTAL_POS.z); portalGroup.position.set(CAVE_PORTAL_POS.x, 0.5, CAVE_PORTAL_POS.z); portalGroup.rotation.y = portalRot;
-    const rockTex = createHDTexture({ base: '#334155', patterns: [{ type: 'noise', count: 8000, variance: 35 }], repeat: 2, size: 512 });
     const archMat = new THREE.MeshStandardMaterial({ map: rockTex, color: 0x334155, roughness: 0.78 }); const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 13, 5.5), archMat); leftPillar.position.set(-5.8, 6.5, 0); leftPillar.castShadow = true; CAMERA_OBSTACLE_MESHES.push(leftPillar);
     const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 13, 5.5), archMat); rightPillar.position.set(5.8, 6.5, 0); rightPillar.castShadow = true; CAMERA_OBSTACLE_MESHES.push(rightPillar);
     const topArch = new THREE.Mesh(new THREE.BoxGeometry(17, 4.2, 6.5), archMat); topArch.position.set(0, 13.5, 0); topArch.castShadow = true; CAMERA_OBSTACLE_MESHES.push(topArch);
@@ -743,44 +725,17 @@ function spawnNPCs() {
         { id: 'npc_builder', name: 'Tukang Bangunan', role: 'Arsitek', avatar: '🔨', x: -30, z: 30, rot: 0, costume: 19, type: 'builder' },
         { id: 'npc_love', name: 'Dewi Ayu', role: 'Gadis Desa', avatar: '👩', x: 5, z: 15, rot: 0, costume: 11, type: 'love' }
     ];
-
-    npcsData.forEach(nd => {
-        const charObj = createCharacterMesh('#f59e0b', false, nd.costume);
-        charObj.group.position.set(nd.x, 1.65, nd.z);
-        charObj.group.rotation.y = nd.rot;
-        overworldGroup.add(charObj.group);
-        state.npcs.push({ ...nd, charObj, state: 'idle', targetX: nd.x, targetZ: nd.z, timer: 0 });
-    });
-
-    createBuildingSite(-45, 35);
-    createBuildingSite(-20, 45);
-    createFoodStall(-12, -23);
+    npcsData.forEach(nd => { const charObj = createCharacterMesh('#f59e0b', false, nd.costume); charObj.group.position.set(nd.x, 1.65, nd.z); charObj.group.rotation.y = nd.rot; overworldGroup.add(charObj.group); state.npcs.push({ ...nd, charObj, state: 'idle', targetX: nd.x, targetZ: nd.z, timer: 0 }); });
+    createBuildingSite(-45, 35); createBuildingSite(-20, 45); createFoodStall(-12, -23);
 }
 
 function createBuildingSite(x, z) {
-    const site = new THREE.Mesh(
-        new THREE.BoxGeometry(8, 0.2, 8),
-        new THREE.MeshStandardMaterial({ color: 0x475569, transparent: true, opacity: 0.5 })
-    );
-    site.position.set(x, 0.6, z);
-    overworldGroup.add(site);
-    state.buildings.push({ x, z, progress: 0, mesh: null, siteMesh: site });
+    const site = new THREE.Mesh(new THREE.BoxGeometry(8, 0.2, 8), new THREE.MeshStandardMaterial({ color: 0x475569, transparent: true, opacity: 0.5 })); site.position.set(x, 0.6, z); overworldGroup.add(site); state.buildings.push({ x, z, progress: 0, mesh: null, siteMesh: site });
 }
-
 function createFoodStall(x, z) {
-    const stall = new THREE.Group();
-    const table = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 2), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-    table.position.y = 0.5; table.castShadow = true;
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.2, 2.5), new THREE.MeshStandardMaterial({ color: 0xb91c1c }));
-    roof.position.y = 3; roof.castShadow = true;
-    [[-1.8, -0.8], [1.8, -0.8], [-1.8, 0.8], [1.8, 0.8]].forEach(([px, pz]) => {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3, 6), new THREE.MeshStandardMaterial({ color: 0x451a03 }));
-        pole.position.set(px, 1.5, pz); stall.add(pole);
-    });
-    stall.add(table, roof);
-    stall.position.set(x, 0, z);
-    overworldGroup.add(stall);
-    addBoxCollider(OVERWORLD_OBB_COLLIDERS, x, z, 2, 1, 0, 'stall');
+    const stall = new THREE.Group(); const table = new THREE.Mesh(new THREE.BoxGeometry(4, 1, 2), new THREE.MeshStandardMaterial({ color: 0x78350f })); table.position.y = 0.5; table.castShadow = true; const roof = new THREE.Mesh(new THREE.BoxGeometry(4.5, 0.2, 2.5), new THREE.MeshStandardMaterial({ color: 0xb91c1c })); roof.position.y = 3; roof.castShadow = true;
+    [[-1.8, -0.8], [1.8, -0.8], [-1.8, 0.8], [1.8, 0.8]].forEach(([px, pz]) => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 3, 6), new THREE.MeshStandardMaterial({ color: 0x451a03 })); pole.position.set(px, 1.5, pz); stall.add(pole); });
+    stall.add(table, roof); stall.position.set(x, 0, z); overworldGroup.add(stall); addBoxCollider(OVERWORLD_OBB_COLLIDERS, x, z, 2, 1, 0, 'stall');
 }
 
 function spawnHitParticles(x, y, z, colorHex, count = 10, targetParent = null) {
@@ -788,13 +743,48 @@ function spawnHitParticles(x, y, z, colorHex, count = 10, targetParent = null) {
     for (let i = 0; i < count; i++) { const mesh = new THREE.Mesh(geo, mat); mesh.position.set(x, y, z); parent.add(mesh); state.particles.push({ mesh, parent, life: 0.45 + Math.random() * 0.3, velocity: new THREE.Vector3((Math.random() - 0.5) * 9, 3 + Math.random() * 6, (Math.random() - 0.5) * 9) }); }
 }
 
+// ============ GAMEPLAY & INTERAKSI ============
 function getNearestNPC(maxDist = 7) { let nearest = null, minDist = maxDist; state.npcs.forEach(n => { const d = Math.hypot(state.player.x - n.x, state.player.z - n.z); if (d < minDist) { minDist = d; nearest = n; } }); return nearest; }
 function updateContextPromptUI() {
     const promptBox = document.getElementById('contextPrompt'); const promptText = document.getElementById('contextPromptText'); const promptIcon = document.getElementById('contextPromptIcon'); if (!promptBox || !state.started) return; const p = state.player;
-    if (!state.inCave) { if (Math.hypot(p.x - CAVE_PORTAL_POS.x, p.z - CAVE_PORTAL_POS.z) < 12) { promptBox.classList.remove('hidden'); promptIcon.className = 'fa-solid fa-dungeon text-purple-400'; promptText.textContent = 'Tekan E / F untuk Masuk Gua Kristal'; return; } const nearNpc = getNearestNPC(7.5); if (nearNpc) { promptBox.classList.remove('hidden'); promptIcon.className = 'fa-solid fa-comments text-emerald-400'; promptText.textContent = `Tekan F untuk Bicara dengan ${nearNpc.name}`; return; } }
+    if (!state.inCave) {
+        if (Math.hypot(p.x - CAVE_PORTAL_POS.x, p.z - CAVE_PORTAL_POS.z) < 12) { promptBox.classList.remove('hidden'); promptIcon.className = 'fa-solid fa-dungeon text-purple-400'; promptText.textContent = 'Tekan E / F untuk Masuk Gua Kristal'; return; } 
+        
+        // Cek pintu terdekat
+        let nearDoor = null; let minDoorDist = 4;
+        state.doors.forEach(d => { const dist = Math.hypot(p.x - d.x, p.z - d.z); if (dist < minDoorDist) { minDoorDist = dist; nearDoor = d; } });
+        if (nearDoor) {
+            promptBox.classList.remove('hidden'); promptIcon.className = 'fa-solid fa-door-open text-amber-400';
+            promptText.textContent = nearDoor.isOpen ? 'Tutup Pintu (E)' : 'Buka Pintu (E)';
+            return;
+        }
+
+        const nearNpc = getNearestNPC(7.5); 
+        if (nearNpc) { promptBox.classList.remove('hidden'); promptIcon.className = 'fa-solid fa-comments text-emerald-400'; promptText.textContent = `Tekan F untuk Bicara dengan ${nearNpc.name}`; return; } 
+    }
     else { if (Math.hypot(p.x - CAVE_EXIT_POS.x, p.z - CAVE_EXIT_POS.z) < 9) { promptBox.classList.remove('hidden'); promptIcon.className = 'fa-solid fa-door-open text-amber-400'; promptText.textContent = 'Tekan E / F untuk Keluar ke Pulau'; return; } } promptBox.classList.add('hidden');
 }
-window.triggerContextPrompt = () => { if (!state.inCave) { if (Math.hypot(state.player.x - CAVE_PORTAL_POS.x, state.player.z - CAVE_PORTAL_POS.z) < 12) enterCave(); else { const nearNpc = getNearestNPC(8); if (nearNpc) openNPCDialog(nearNpc); } } else { if (Math.hypot(state.player.x - CAVE_EXIT_POS.x, state.player.z - CAVE_EXIT_POS.z) < 9) exitCave(); } };
+
+window.triggerContextPrompt = () => { 
+    if (!state.inCave) { 
+        if (Math.hypot(state.player.x - CAVE_PORTAL_POS.x, state.player.z - CAVE_PORTAL_POS.z) < 12) { enterCave(); return; } 
+        
+        // Interaksi Pintu
+        let nearDoor = null; let minDoorDist = 4;
+        state.doors.forEach(d => { const dist = Math.hypot(state.player.x - d.x, state.player.z - d.z); if (dist < minDoorDist) { minDoorDist = dist; nearDoor = d; } });
+        if (nearDoor) {
+            nearDoor.isOpen = !nearDoor.isOpen;
+            nearDoor.pivot.rotation.y = nearDoor.isOpen ? Math.PI / 2 : 0; // Putar 90 derajat buka
+            playSound('door');
+            return;
+        }
+
+        const nearNpc = getNearestNPC(8); if (nearNpc) openNPCDialog(nearNpc); 
+    } else { 
+        if (Math.hypot(state.player.x - CAVE_EXIT_POS.x, state.player.z - CAVE_EXIT_POS.z) < 9) exitCave(); 
+    } 
+};
+
 function enterCave() { state.inCave = true; state.savedOverworldPos = { x: state.player.x, z: state.player.z }; overworldGroup.visible = false; caveGroup.visible = true; document.getElementById('caveVignette').classList.add('active'); document.getElementById('caveHUD').classList.remove('hidden'); document.getElementById('caveLevelText').textContent = state.caveLevel; state.player.x = CAVE_SPAWN_POS.x; state.player.z = CAVE_SPAWN_POS.z; state.player.y = 1.65; state.player.vy = 0; playSound('portal'); showToast('Memasuki Gua Kristal Dungeon!'); spawnCaveMonsters(); }
 window.exitCave = () => { state.inCave = false; caveGroup.visible = false; overworldGroup.visible = true; document.getElementById('caveVignette').classList.remove('active'); document.getElementById('caveHUD').classList.add('hidden'); state.player.x = CAVE_PORTAL_POS.x - 11; state.player.z = CAVE_PORTAL_POS.z + 11; state.player.y = 1.65; state.player.vy = 0; playSound('portal'); showToast('Keluar dengan selamat ke Pulau Nusantara!'); state.monsters.forEach(m => caveGroup.remove(m.mesh)); state.monsters = []; };
 function spawnCaveMonsters() {
@@ -809,6 +799,7 @@ function spawnCaveMonsters() {
     document.getElementById('caveMonsterCount').textContent = state.monsters.length;
 }
 
+// ============ CRAFTING ============
 let currentCraftTab = 'weapon';
 window.switchCraftTab = (tab) => { currentCraftTab = tab; document.querySelectorAll('.craft-tab').forEach(b => b.classList.remove('craft-tab-active')); document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('craft-tab-active'); renderRecipes(); playSound('click'); };
 const CRAFT_RECIPES = { weapon: [{ id: 'w1', name: 'Pedang Perunggu (Tier 1)', desc: 'ATK +15, Jangkauan tebas meningkat', tier: 1, cost: { gold: 30, wood: 8, stone: 5, crystal: 0 } }, { id: 'w2', name: 'Pedang Kristal (Tier 2)', desc: 'ATK +30, Efek cahaya magis', tier: 2, cost: { gold: 70, wood: 15, stone: 10, crystal: 8 } }, { id: 'w3', name: 'Pedang Naga (Tier 3)', desc: 'ATK +45, Kekuatan tertinggi', tier: 3, cost: { gold: 150, wood: 30, stone: 25, crystal: 20 } }], armor: [{ id: 'a1', name: 'Zirah Besi (Tier 1)', desc: 'DEF +12', tier: 1, cost: { gold: 40, wood: 10, stone: 12, crystal: 0 } }, { id: 'a2', name: 'Zirah Kristal (Tier 2)', desc: 'DEF +24', tier: 2, cost: { gold: 90, wood: 20, stone: 20, crystal: 12 } }], tool: [{ id: 't1', name: 'Kapak Unggul', desc: 'Panen 2x lipat', tier: 1, cost: { gold: 25, wood: 10, stone: 5, crystal: 0 } }], special: [{ id: 's1', name: 'Ramuan Penyembuh', desc: 'Pulihkan 100 HP', tier: 1, cost: { gold: 15, wood: 2, stone: 2, crystal: 2 } }] };
@@ -833,93 +824,59 @@ window.craftItem = (tab, id) => {
     playSound('craft'); renderRecipes(); updateStatsHUD();
 };
 
+// ============ NPC DIALOG ============
 function openNPCDialog(npc) {
-    const modal = document.getElementById('npcDialogModal'); 
-    document.getElementById('npcName').textContent = npc.name; 
-    document.getElementById('npcRole').textContent = npc.role; 
-    document.getElementById('npcAvatar').textContent = npc.avatar;
-    const textEl = document.getElementById('npcText'); 
-    const optionsEl = document.getElementById('npcOptions'); 
-    optionsEl.innerHTML = '';
-    const chatInp = document.getElementById('npcChatInput');
-    if (chatInp) chatInp.value = '';
+    const modal = document.getElementById('npcDialogModal'); document.getElementById('npcName').textContent = npc.name; document.getElementById('npcRole').textContent = npc.role; document.getElementById('npcAvatar').textContent = npc.avatar;
+    const textEl = document.getElementById('npcText'); const optionsEl = document.getElementById('npcOptions'); optionsEl.innerHTML = '';
+    const chatInp = document.getElementById('npcChatInput'); if (chatInp) chatInp.value = '';
     const p = state.player;
 
-    if (npc.id === 'npc_1') { 
-        textEl.textContent = "Halo Penjelajah! Kunjungi Gua Kristal atau cari pekerjaan ke Mandor Samsul di sebelah timur.";
-        addDialogOption("Baik, Tetua!", () => closeNPCDialog()); 
-    }
-    else if (npc.id === 'npc_2') { 
-        textEl.textContent = "Tempa senjatamu di Meja Kraf!"; 
-        addDialogOption("Buka Meja Kraf", () => { closeNPCDialog(); toggleCrafting(); }); 
-        addDialogOption("Tutup", () => closeNPCDialog()); 
-    }
-    else if (npc.type === 'cook') {
-        textEl.textContent = "Aroma masakanku wangi bukan? Mau beli sesuatu untuk mengisi perut atau memberi hadiah?";
-        addDialogOption("Lihat Menu 🍲", () => { closeNPCDialog(); document.getElementById('foodShopModal').classList.remove('hidden'); }); 
-        addDialogOption("Tutup", () => closeNPCDialog()); 
-    }
+    if (npc.id === 'npc_1') { textEl.textContent = "Halo Penjelajah! Kunjungi Gua Kristal atau cari pekerjaan ke Mandor Samsul di sebelah timur."; addDialogOption("Baik, Tetua!", () => closeNPCDialog()); }
+    else if (npc.id === 'npc_2') { textEl.textContent = "Tempa senjatamu di Meja Kraf!"; addDialogOption("Buka Meja Kraf", () => { closeNPCDialog(); toggleCrafting(); }); addDialogOption("Tutup", () => closeNPCDialog()); }
+    else if (npc.type === 'cook') { textEl.textContent = "Aroma masakanku wangi bukan? Mau beli sesuatu untuk mengisi perut atau memberi hadiah?"; addDialogOption("Lihat Menu 🍲", () => { closeNPCDialog(); document.getElementById('foodShopModal').classList.remove('hidden'); }); addDialogOption("Tutup", () => closeNPCDialog()); }
     else if (npc.type === 'job') {
         if (state.activeJob) {
             textEl.textContent = `Pekerjaanmu sekarang: ${state.activeJob.type === 'kayu' ? 'Tebang 5 Pohon' : 'Tambang 5 Batu'}. Progres: ${state.activeJob.progress}/5.`;
             addDialogOption("Selesai (Klaim Hadiah)", () => {
                 if (state.activeJob.progress >= 5) {
-                    if (state.activeJob.type === 'kayu') { p.gold += 30; addXP(50); }
-                    else { p.gold += 40; addXP(60); }
-                    showToast('Gaji diterima!'); playSound('coin');
-                    state.activeJob = null;
-                    updateStatsHUD();
+                    if (state.activeJob.type === 'kayu') { p.gold += 30; addXP(50); } else { p.gold += 40; addXP(60); }
+                    showToast('Gaji diterima!'); playSound('coin'); state.activeJob = null; updateStatsHUD();
                 } else { showToast('Belum selesai!'); }
                 closeNPCDialog();
             });
-        } else {
-            textEl.textContent = "Butuh uang? Ambil pekerjaan dariku!";
-            addDialogOption("Buka Papan Kerja 📋", () => { closeNPCDialog(); document.getElementById('jobModal').classList.remove('hidden'); }); 
-        }
+        } else { textEl.textContent = "Butuh uang? Ambil pekerjaan dariku!"; addDialogOption("Buka Papan Kerja 📋", () => { closeNPCDialog(); document.getElementById('jobModal').classList.remove('hidden'); }); }
         addDialogOption("Tutup", () => closeNPCDialog()); 
     }
     else if (npc.type === 'love') {
-        if (state.partner === npc.id) {
-            textEl.textContent = "Sayang, aku senang sekali bisa bersamamu! (Partner memberikan +10 ATK!)";
-            addDialogOption("Tutup", () => closeNPCDialog());
-        } else {
+        if (state.partner === npc.id) { textEl.textContent = "Sayang, aku senang sekali bisa bersamamu! (Partner memberikan +10 ATK!)"; addDialogOption("Tutup", () => closeNPCDialog()); }
+        else {
             textEl.textContent = "Halo penjelajah! (Butuh 50 Gold / Bunga Mawar untuk melamarku)";
             addDialogOption("Berikan Bunga Mawar 🌹", () => {
-                if (p.gold >= 50) {
-                    p.gold -= 50;
-                    state.partner = npc.id;
-                    p.atk += 10;
-                    showToast('💖 Kamu resmi menikah! +10 ATK');
-                    playSound('levelup');
-                    addChatMessage('SISTEM', `💖 Selamat! ${npc.name} sekarang mengikutimu.`, '#ec4899');
-                    updateStatsHUD();
-                } else {
-                    showToast('Butuh 50 Gold untuk melamar!');
-                    playSound('hurt');
-                }
+                if (p.gold >= 50) { p.gold -= 50; state.partner = npc.id; p.atk += 10; showToast('💖 Kamu resmi menikah! +10 ATK'); playSound('levelup'); addChatMessage('SISTEM', `💖 Selamat! ${npc.name} sekarang mengikutimu.`, '#ec4899'); updateStatsHUD(); }
+                else { showToast('Butuh 50 Gold untuk melamar!'); playSound('hurt'); }
                 closeNPCDialog();
             });
             addDialogOption("Tutup", () => closeNPCDialog());
         }
     }
-    else if (npc.type === 'builder') {
-        textEl.textContent = "Aku sedang membangun rumah baru untuk desa ini. Lihatlah ke arah barat daya!";
-        addDialogOption("Keren!", () => closeNPCDialog());
-    }
-
+    else if (npc.type === 'builder') { textEl.textContent = "Aku sedang membangun rumah baru untuk desa ini. Lihatlah ke arah barat daya!"; addDialogOption("Keren!", () => closeNPCDialog()); }
     modal.classList.remove('hidden'); playSound('npc');
 }
-
-function addDialogOption(text, callback) {
-    const btn = document.createElement('button'); 
-    btn.className = 'w-full text-left bg-slate-900/80 hover:bg-slate-800 text-emerald-300 px-4 py-2.5 rounded-2xl border border-slate-700 font-bold text-xs transition flex items-center justify-between'; 
-    btn.innerHTML = `<span>${text}</span> <i class="fa-solid fa-chevron-right text-[10px]"></i>`; 
-    btn.onclick = callback; 
-    document.getElementById('npcOptions').appendChild(btn);
-}
-
+function addDialogOption(text, callback) { const btn = document.createElement('button'); btn.className = 'w-full text-left bg-slate-900/80 hover:bg-slate-800 text-emerald-300 px-4 py-2.5 rounded-2xl border border-slate-700 font-bold text-xs transition flex items-center justify-between'; btn.innerHTML = `<span>${text}</span> <i class="fa-solid fa-chevron-right text-[10px]"></i>`; btn.onclick = callback; document.getElementById('npcOptions').appendChild(btn); }
 window.closeNPCDialog = () => { document.getElementById('npcDialogModal').classList.add('hidden'); playSound('click'); };
 
+window.askAIChat = async () => {
+    const input = document.getElementById('npcChatInput'); const btn = document.getElementById('npcChatBtn'); const textEl = document.getElementById('npcText'); const message = input.value.trim();
+    if (!message) return;
+    const npcName = document.getElementById('npcName').textContent; const npcRole = document.getElementById('npcRole').textContent;
+    input.value = ''; textEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${npcName} sedang berpikir...`; btn.disabled = true; btn.textContent = '...';
+    try {
+        const res = await fetch('/api/ai-chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ npcName, npcRole, message }) });
+        const data = await res.json(); textEl.textContent = `"${data.reply}"`; playSound('npc');
+    } catch (e) { textEl.textContent = "Aduh, koneksi ke AI terputus."; } finally { btn.disabled = false; btn.textContent = 'Tanya'; input.focus(); }
+};
+
+// ============ ACTION & XP ============
 window.handlePrimaryAction = () => {
     const p = state.player; if (!state.started) return; p.swingAnim = 0.25;
     if (!state.inCave) { if (Math.hypot(p.x - CAVE_PORTAL_POS.x, p.z - CAVE_PORTAL_POS.z) < 12) { enterCave(); return; } const nearNpc = getNearestNPC(7.5); if (nearNpc) { openNPCDialog(nearNpc); return; } }
@@ -930,15 +887,7 @@ window.handlePrimaryAction = () => {
         state.monsters.forEach(m => {
             if (m.hp > 0 && Math.hypot(p.x - m.x, p.z - m.z) < 6.0) {
                 hitAny = true; const dmg = p.atk + Math.floor(Math.random() * 8); m.hp -= dmg; spawnFloatingText(m.x, 2.2, m.z, `-${dmg}`, '#ef4444'); spawnHitParticles(m.x, 1.6, m.z, 0xf43f5e, 10, caveGroup); playSound('hit');
-                if (m.hp <= 0) { 
-                    showToast(`${m.name} kalah! +2 Kristal`); p.crystal += 2; p.gold += 15; addXP(40); caveGroup.remove(m.mesh); 
-                    if (state.quest && state.quest.title === 'Kuasai Gua Kristal') { 
-                        state.quest.progress++; document.getElementById('questProgress').textContent = `${state.quest.progress}/3`; 
-                        if (state.quest.progress >= 3) { 
-                            showToast('🎉 Misi Selesai!'); p.gold += 100; p.crystal += 5; addXP(150); state.quest = null; document.getElementById('questPanel').classList.add('hidden'); playSound('levelup'); 
-                        } 
-                    } 
-                }
+                if (m.hp <= 0) { showToast(`${m.name} kalah! +2 Kristal`); p.crystal += 2; p.gold += 15; addXP(40); caveGroup.remove(m.mesh); if (state.quest && state.quest.title === 'Kuasai Gua Kristal') { state.quest.progress++; document.getElementById('questProgress').textContent = `${state.quest.progress}/3`; if (state.quest.progress >= 3) { showToast('🎉 Misi Selesai!'); p.gold += 100; p.crystal += 5; addXP(150); state.quest = null; document.getElementById('questPanel').classList.add('hidden'); playSound('levelup'); } } }
             }
         });
         if (!hitAny) playSound('click');
@@ -949,16 +898,7 @@ window.handlePrimaryAction = () => {
                 hitAny = true; res.hp -= (p.toolTier > 0 ? 2 : 1); spawnFloatingText(res.x, 2.5, res.z, '-1', '#fbbf24'); spawnHitParticles(res.x, 1.5, res.z, res.type === 'wood' ? 0x15803d : (res.type === 'gold' ? 0xf59e0b : 0x94a3b8), 8); playSound('chop');
                 if (res.hp <= 0) { 
                     if (res.type === 'wood') p.wood += 3; else if (res.type === 'stone') p.stone += 3; else { p.gold += 8; p.crystal += 1; } 
-                    
-                    if (state.activeJob && state.activeJob.progress < 5) {
-                        if ((state.activeJob.type === 'kayu' && res.type === 'wood') || 
-                            (state.activeJob.type === 'batu' && res.type === 'stone')) {
-                            state.activeJob.progress++;
-                            showToast(`Progres Kerja: ${state.activeJob.progress}/5`);
-                            playSound('click');
-                        }
-                    }
-
+                    if (state.activeJob && state.activeJob.progress < 5) { if ((state.activeJob.type === 'kayu' && res.type === 'wood') || (state.activeJob.type === 'batu' && res.type === 'stone')) { state.activeJob.progress++; showToast(`Progres Kerja: ${state.activeJob.progress}/5`); playSound('click'); } }
                     addXP(10); res.respawnTimer = 25; res.mesh.visible = false; 
                 }
             }
@@ -980,40 +920,20 @@ function spawnFloatingText(x, y, z, text, color) {
     const sx = (v.x * 0.5 + 0.5) * window.innerWidth; const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
     const el = document.createElement('div'); el.className = 'dmg-float'; el.style.left = sx + 'px'; el.style.top = sy + 'px'; el.style.color = color; el.textContent = text; document.getElementById('floatingTextLayer').appendChild(el); setTimeout(() => el.remove(), 900);
 }
-window.sendChatMessage = (e) => { 
-    e.preventDefault(); 
-    const input = document.getElementById('chatInput'); 
-    const msg = input.value.trim(); 
-    if (!msg) return; 
-    input.value = ''; 
-
-    if (msg.startsWith('/')) { processCheat(msg); return; }
-
-    if (window.socket?.connected) socket.emit('chat', msg); 
-    else addChatMessage(state.player.name, msg, '#f59e0b'); 
-};
+window.sendChatMessage = (e) => { e.preventDefault(); const input = document.getElementById('chatInput'); const msg = input.value.trim(); if (!msg) return; input.value = ''; if (msg.startsWith('/')) { processCheat(msg); return; } if (window.socket?.connected) socket.emit('chat', msg); else addChatMessage(state.player.name, msg, '#f59e0b'); };
 
 window.buyFood = (type, price) => {
-    const p = state.player;
-    if (p.gold < price) { showToast('Gold tidak cukup!'); playSound('hurt'); return; }
+    const p = state.player; if (p.gold < price) { showToast('Gold tidak cukup!'); playSound('hurt'); return; }
     p.gold -= price;
-    if (type === 'nasi') { p.hp = p.maxHp; showToast('🍛 Nyam! HP penuh!'); } 
-    else if (type === 'sate') { p.hp = Math.min(p.maxHp, p.hp + 50); showToast('🍖 Nyam! +50 HP'); } 
-    else if (type === 'bunga') { p.crystal += 1; showToast('🌹 Bunga didapat! (Bicara ke Dewi Ayu)'); }
+    if (type === 'nasi') { p.hp = p.maxHp; showToast('🍛 Nyam! HP penuh!'); } else if (type === 'sate') { p.hp = Math.min(p.maxHp, p.hp + 50); showToast('🍖 Nyam! +50 HP'); } else if (type === 'bunga') { p.crystal += 1; showToast('🌹 Bunga didapat! (Bicara ke Dewi Ayu)'); }
     updateStatsHUD(); playSound('coin'); document.getElementById('foodShopModal').classList.add('hidden');
 };
-
-window.startJob = (type) => {
-    state.activeJob = { type: type, progress: 0 };
-    showToast(`Pekerjaan diterima! ${type === 'kayu' ? 'Tebang 5 pohon' : 'Tambang 5 batu'}`);
-    document.getElementById('jobModal').classList.add('hidden'); playSound('click');
-};
+window.startJob = (type) => { state.activeJob = { type: type, progress: 0 }; showToast(`Pekerjaan diterima! ${type === 'kayu' ? 'Tebang 5 pohon' : 'Tambang 5 batu'}`); document.getElementById('jobModal').classList.add('hidden'); playSound('click'); };
 
 function processCheat(cmdString) {
     const parts = cmdString.split(' '); const cmd = parts[0].toLowerCase(); const args = parts.slice(1); const p = state.player;
     const notifSukses = (pesan) => { showToast(pesan); addChatMessage('SISTEM', pesan, '#10b981'); playSound('levelup'); };
     const notifGagal = (pesan) => { showToast(pesan); addChatMessage('SISTEM', pesan, '#ef4444'); playSound('hurt'); };
-
     switch (cmd) {
         case '/help': notifSukses('Cheat: /heal, /god, /gold [n], /wood [n], /stone [n], /crystal [n], /lvl [n], /kill, /tp [cave/village]'); break;
         case '/heal': p.hp = p.maxHp; updateStatsHUD(); notifSukses('❤️ HP dipulihkan penuh!'); break;
@@ -1023,19 +943,13 @@ function processCheat(cmdString) {
         case '/stone': const s = parseInt(args[0]) || 1000; p.stone += s; updateStatsHUD(); notifSukses(`🧱 +${s} Batu ditambahkan!`); break;
         case '/crystal': const c = parseInt(args[0]) || 1000; p.crystal += c; updateStatsHUD(); notifSukses(`💎 +${c} Kristal ditambahkan!`); break;
         case '/lvl': const l = parseInt(args[0]) || 1; p.lvl += l; p.maxHp += 20 * l; p.hp = p.maxHp; p.atk += 3 * l; p.xp = 0; updateStatsHUD(); notifSukses(`⭐ Naik ${l} Level!`); break;
-        case '/kill':
-            if (state.inCave && state.monsters.length > 0) {
-                let count = 0; state.monsters.forEach(m => { if (m.hp > 0) { m.hp = 0; caveGroup.remove(m.mesh); count++; } });
-                state.monsters = []; document.getElementById('caveMonsterCount').textContent = 0; notifSukses(`💀 ${count} monster di gua dihilangkan!`);
-            } else { notifGagal('Tidak ada monster di sekitar.'); } break;
-        case '/tp':
-            if (args[0] === 'cave') { enterCave(); notifSukses('Teleport ke Gua.'); } 
-            else if (args[0] === 'village') { state.player.x = 0; state.player.z = 25; notifSukses('Teleport ke Desa.'); } 
-            else { notifGagal('Gunakan: /tp cave atau /tp village'); } break;
+        case '/kill': if (state.inCave && state.monsters.length > 0) { let count = 0; state.monsters.forEach(m => { if (m.hp > 0) { m.hp = 0; caveGroup.remove(m.mesh); count++; } }); state.monsters = []; document.getElementById('caveMonsterCount').textContent = 0; notifSukses(`💀 ${count} monster di gua dihilangkan!`); } else { notifGagal('Tidak ada monster di sekitar.'); } break;
+        case '/tp': if (args[0] === 'cave') { enterCave(); notifSukses('Teleport ke Gua.'); } else if (args[0] === 'village') { state.player.x = 0; state.player.z = 25; notifSukses('Teleport ke Desa.'); } else { notifGagal('Gunakan: /tp cave atau /tp village'); } break;
         default: notifGagal('Cheat tidak dikenal. Ketik /help');
     }
 }
 
+// ============ MULTIPLAYER ============
 window.socket = null;
 function connectSocket() {
     if (window.socket) return; window.socket = io({ transports: ['websocket', 'polling'] });
@@ -1056,16 +970,12 @@ function removeRemotePlayer(id) { const rp = state.otherPlayers[id]; if (!rp) re
 
 window.createRoom = () => {
     const name = document.getElementById('playerNameInput').value.trim() || 'Penjelajah'; connectSocket();
-    const doCreate = () => socket.emit('createRoom', { name, color: AVATAR_COLORS[selectedColorIndex].hex, costume: selectedCostumeIndex }, (res) => {
-        if (!res.ok) return showToast('❌ ' + res.error); state.roomCode = res.code; state.isHost = true; state.player.id = res.player.id; Object.assign(state.player, res.player); enterGame(res.room);
-    });
+    const doCreate = () => socket.emit('createRoom', { name, color: AVATAR_COLORS[selectedColorIndex].hex, costume: selectedCostumeIndex }, (res) => { if (!res.ok) return showToast('❌ ' + res.error); state.roomCode = res.code; state.isHost = true; state.player.id = res.player.id; Object.assign(state.player, res.player); enterGame(res.room); });
     if (socket.connected) doCreate(); else socket.once('connect', doCreate);
 };
 window.joinRoom = () => {
     const code = document.getElementById('roomCodeInput').value.trim().toUpperCase(); if (!code) return showToast('Masukkan kode room'); const name = document.getElementById('playerNameInput').value.trim() || 'Penjelajah'; connectSocket();
-    const doJoin = () => socket.emit('joinRoom', { code, name, color: AVATAR_COLORS[selectedColorIndex].hex, costume: selectedCostumeIndex }, (res) => {
-        if (!res.ok) return showToast('❌ ' + res.error); state.roomCode = res.code; state.isHost = (res.room.host === socket.id); state.player.id = res.player.id; Object.assign(state.player, res.player); enterGame(res.room);
-    });
+    const doJoin = () => socket.emit('joinRoom', { code, name, color: AVATAR_COLORS[selectedColorIndex].hex, costume: selectedCostumeIndex }, (res) => { if (!res.ok) return showToast('❌ ' + res.error); state.roomCode = res.code; state.isHost = (res.room.host === socket.id); state.player.id = res.player.id; Object.assign(state.player, res.player); enterGame(res.room); });
     if (socket.connected) doJoin(); else socket.once('connect', doJoin);
 };
 function enterGame(room) {
@@ -1076,45 +986,29 @@ function enterGame(room) {
     updateLeaderboard(); playSound('levelup'); showToast(`Selamat datang di room ${state.roomCode}!`);
 }
 
+// ============ GAME LOOP ============
 const clock = new THREE.Clock(); let lastNetSend = 0;
 function animate() {
     requestAnimationFrame(animate); const dt = Math.min(0.05, clock.getDelta()); if (state.started) updateGame(dt); if (renderer && scene && camera) renderer.render(scene, camera);
 }
 function updateGame(dt) {
     const p = state.player; const inCave = state.inCave;
+    
     // --- SISTEM PERGERAKAN KAMERA (100% AKURAT) ---
-    // 1. Ambil arah pandang kamera dan arah kanan kamera
-    const camDir = new THREE.Vector3();
-    camera.getWorldDirection(camDir);
-    camDir.y = 0; 
-    camDir.normalize();
-
+    const camDir = new THREE.Vector3(); camera.getWorldDirection(camDir); camDir.y = 0; camDir.normalize();
     const camRight = new THREE.Vector3().crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize();
-
-    // 2. Kumpulkan input W A S D
     let moveDir = new THREE.Vector3();
     if (keys['w'] || keys['arrowup']) moveDir.add(camDir);
     if (keys['s'] || keys['arrowdown']) moveDir.sub(camDir);
     if (keys['d'] || keys['arrowright']) moveDir.add(camRight);
     if (keys['a'] || keys['arrowleft']) moveDir.sub(camRight);
-
-    // 3. Input Joystick (HP)
     if (Math.abs(joystickVec.x) > 0.1 || Math.abs(joystickVec.z) > 0.1) {
         moveDir.add(camDir.clone().multiplyScalar(-joystickVec.z)); 
         moveDir.add(camRight.clone().multiplyScalar(joystickVec.x));
     }
-
-    // 4. Normalisasi agar kecepatan diagonal tidak lebih cepat
     if (moveDir.length() > 1) moveDir.normalize();
+    const wx = moveDir.x; const wz = moveDir.z;
 
-    // 5. Terapkan ke koordinat
-    const wx = moveDir.x;
-    const wz = moveDir.z;
-    // PERBAIKAN RUMUS: Tanda minus dan plus disesuaikan dengan sumbu kamera
-    const wx = (mx * cos) - (mz * sin);
-    const wz = -(mx * sin) - (mz * cos);
-
-    // Kecepatan (biarkan kode aslimu di bawah ini)
     const speed = (p.speedBonus + 6) * (keys['shift'] ? 2.2 : 1) * dt; p.x += wx * speed; p.z += wz * speed; if (wx !== 0 || wz !== 0) p.rotY = Math.atan2(wx, wz);
     p.vy -= 28 * dt; p.y += p.vy * dt; if (p.y < 1.65) { p.y = 1.65; p.vy = 0; }
     resolveEntityCollisions(p, 0.85, { inCave, skipId: p.id });
@@ -1124,15 +1018,11 @@ function updateGame(dt) {
     const isMoving = (Math.abs(wx) > 0.1 || Math.abs(wz) > 0.1);
     const isRunning = isMoving && keys['shift'];
     if (isMoving) {
-        const animSpeed = isRunning ? 0.025 : 0.012;
-        const swingAmp = isRunning ? 0.9 : 0.5;
+        const animSpeed = isRunning ? 0.025 : 0.012; const swingAmp = isRunning ? 0.9 : 0.5;
         const swingAngle = Math.sin(performance.now() * animSpeed) * swingAmp;
-        playerMeshObj.leftLeg.rotation.x = swingAngle;
-        playerMeshObj.rightLeg.rotation.x = -swingAngle;
-        playerMeshObj.leftArm.rotation.x = -swingAngle * 0.6;
-        playerMeshObj.rightArm.rotation.x = swingAngle * 0.6;
-        const bobAmp = isRunning ? 0.15 : 0.06;
-        const bobSpeed = isRunning ? 0.025 : 0.012;
+        playerMeshObj.leftLeg.rotation.x = swingAngle; playerMeshObj.rightLeg.rotation.x = -swingAngle;
+        playerMeshObj.leftArm.rotation.x = -swingAngle * 0.6; playerMeshObj.rightArm.rotation.x = swingAngle * 0.6;
+        const bobAmp = isRunning ? 0.15 : 0.06; const bobSpeed = isRunning ? 0.025 : 0.012;
         playerMeshObj.group.position.y += Math.abs(Math.sin(performance.now() * bobSpeed)) * bobAmp;
     } else {
         playerMeshObj.leftLeg.rotation.x *= 0.8; playerMeshObj.rightLeg.rotation.x *= 0.8;
@@ -1143,13 +1033,18 @@ function updateGame(dt) {
         if (!rp.charObj) return; rp.charObj.group.position.x += (rp.x - rp.charObj.group.position.x) * 0.15; rp.charObj.group.position.z += (rp.z - rp.charObj.group.position.z) * 0.15; rp.charObj.group.position.y = rp.y + Math.sin(performance.now() * 0.008 + rp.x) * 0.03; rp.charObj.group.rotation.y = rp.rotY;
         if (rp.emoteTime > 0) rp.emoteTime -= dt; rp.charObj.group.visible = inCave ? rp.inCave : !rp.inCave;
     });
-    const camDist = 7.5, camHeight = 4.8; const camX = p.x - Math.sin(state.cameraYaw) * camDist, camZ = p.z - Math.cos(state.cameraYaw) * camDist; let camY = p.y + camHeight;
+
+    // Update Kamera 3D Orbit
+    const camDist = 8.5; const camXZ = Math.cos(state.cameraPitch) * camDist; const camYOffset = Math.sin(state.cameraPitch) * camDist;
+    const camX = p.x - Math.sin(state.cameraYaw) * camXZ; const camZ = p.z - Math.cos(state.cameraYaw) * camXZ; const camY = p.y + camYOffset + 1.5;
     if (cameraRaycaster) {
         const dir = new THREE.Vector3(camX - p.x, camY - p.y, camZ - p.z).normalize(); const origin = new THREE.Vector3(p.x, p.y + 1, p.z); cameraRaycaster.set(origin, dir);
         const obstacles = inCave ? CAVE_CAMERA_OBSTACLES : CAMERA_OBSTACLE_MESHES; const hits = cameraRaycaster.intersectObjects(obstacles, false);
-        if (hits.length && hits[0].distance < camDist) { const h = hits[0].distance - 0.4; camera.position.lerp(new THREE.Vector3(p.x + dir.x * h, p.y + 1 + dir.y * h, p.z + dir.z * h), 0.4); camera.lookAt(p.x, p.y + 1.4, p.z); }
-        else { camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.18); camera.lookAt(p.x, p.y + 1.4, p.z); }
+        if (hits.length && hits[0].distance < camDist) { const h = hits[0].distance - 0.4; camera.position.lerp(new THREE.Vector3(p.x + dir.x * h, p.y + 1 + dir.y * h, p.z + dir.z * h), 0.4); } 
+        else { camera.position.lerp(new THREE.Vector3(camX, camY, camZ), 0.18); }
+        camera.lookAt(p.x, p.y + 1.5, p.z);
     }
+
     if (inCave) {
         state.monsters.forEach(m => {
             if (m.hp <= 0) return; const dx = p.x - m.x, dz = p.z - m.z, dist = Math.hypot(dx, dz);
@@ -1167,48 +1062,32 @@ function updateGame(dt) {
     state.torches.forEach(t => { t.light.intensity = 1.5 + Math.sin(performance.now() * 0.008 + t.baseY) * 0.4; });
     updateDayNight(); updateMinimap(); updateLabels3D(); updateContextPromptUI();
     updateNPCs(dt);
-
     const now = performance.now(); if (socket?.connected && now - lastNetSend > 100) { lastNetSend = now; socket.emit('move', { x: p.x, z: p.z, y: p.y, rotY: p.rotY, inCave, anim: 'walk' }); }
 }
 
 function updateNPCs(dt) {
     const p = state.player;
     state.npcs.forEach(npc => {
-        if (npc.type === 'cook') {
-            npc.charObj.rightArm.rotation.x = Math.sin(performance.now() * 0.01) * 0.5;
-            return;
-        }
+        if (npc.type === 'cook') { npc.charObj.rightArm.rotation.x = Math.sin(performance.now() * 0.01) * 0.5; return; }
         if (npc.type === 'love' && state.partner === npc.id) {
             const dx = p.x - npc.x; const dz = p.z - npc.z; const dist = Math.hypot(dx, dz);
-            if (dist > 2.5) {
-                npc.x += (dx / dist) * 3 * dt; npc.z += (dz / dist) * 3 * dt; npc.charObj.group.rotation.y = Math.atan2(dx, dz);
-                npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5; npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5;
-            } else {
-                npc.charObj.leftLeg.rotation.x *= 0.8; npc.charObj.rightLeg.rotation.x *= 0.8; npc.charObj.group.rotation.y = Math.atan2(p.x - npc.x, p.z - npc.z);
-            }
-            npc.charObj.group.position.set(npc.x, 1.65, npc.z);
-            return;
+            if (dist > 2.5) { npc.x += (dx / dist) * 3 * dt; npc.z += (dz / dist) * 3 * dt; npc.charObj.group.rotation.y = Math.atan2(dx, dz); npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5; npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5; } 
+            else { npc.charObj.leftLeg.rotation.x *= 0.8; npc.charObj.rightLeg.rotation.x *= 0.8; npc.charObj.group.rotation.y = Math.atan2(p.x - npc.x, p.z - npc.z); }
+            npc.charObj.group.position.set(npc.x, 1.65, npc.z); return;
         }
         if (npc.type === 'builder') {
             const unfinished = state.buildings.find(b => b.progress < 100);
             if (unfinished) {
                 const dx = unfinished.x - npc.x; const dz = unfinished.z - npc.z; const dist = Math.hypot(dx, dz);
-                if (dist > 4) {
-                    npc.x += (dx / dist) * 2 * dt; npc.z += (dz / dist) * 2 * dt; npc.charObj.group.rotation.y = Math.atan2(dx, dz);
-                    npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5; npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5; npc.charObj.rightArm.rotation.x = 0;
-                } else {
+                if (dist > 4) { npc.x += (dx / dist) * 2 * dt; npc.z += (dz / dist) * 2 * dt; npc.charObj.group.rotation.y = Math.atan2(dx, dz); npc.charObj.leftLeg.rotation.x = Math.sin(performance.now() * 0.015) * 0.5; npc.charObj.rightLeg.rotation.x = -Math.sin(performance.now() * 0.015) * 0.5; npc.charObj.rightArm.rotation.x = 0; } 
+                else {
                     npc.charObj.leftLeg.rotation.x *= 0.8; npc.charObj.rightLeg.rotation.x *= 0.8; npc.charObj.group.rotation.y = Math.atan2(dx, dz);
-                    npc.charObj.rightArm.rotation.x = Math.abs(Math.sin(performance.now() * 0.01)) * 1.5;
-                    unfinished.progress += 3 * dt;
-                    if (!unfinished.mesh) {
-                        unfinished.mesh = createTraditionalHouse(0xd97706); unfinished.mesh.position.set(unfinished.x, 0.5, unfinished.z); unfinished.mesh.scale.set(0.1, 0.1, 0.1); overworldGroup.add(unfinished.mesh); unfinished.siteMesh.visible = false;
-                    }
+                    npc.charObj.rightArm.rotation.x = Math.abs(Math.sin(performance.now() * 0.01)) * 1.5; unfinished.progress += 3 * dt;
+                    if (!unfinished.mesh) { unfinished.mesh = createTraditionalHouse(0xd97706); unfinished.mesh.position.set(unfinished.x, 0.5, unfinished.z); unfinished.mesh.scale.set(0.1, 0.1, 0.1); overworldGroup.add(unfinished.mesh); unfinished.siteMesh.visible = false; }
                     const scale = Math.min(1, unfinished.progress / 100); unfinished.mesh.scale.set(scale, scale, scale);
                     if (unfinished.progress >= 100 && !unfinished.completed) {
                         unfinished.completed = true; addChatMessage('SISTEM', '🏠 Bangunan megah baru saja selesai dibangun!', '#10b981'); showToast('🏠 Pembangun menyelesaikan rumah baru!');
-                        unfinished.mesh.userData.wallColliders.forEach(c => {
-                            addBoxCollider(OVERWORLD_OBB_COLLIDERS, unfinished.x + c.x, unfinished.z + c.z, c.hw, c.hd, 0, 'house_wall');
-                        });
+                        unfinished.mesh.userData.wallColliders.forEach(c => { addBoxCollider(OVERWORLD_OBB_COLLIDERS, unfinished.x + c.x, unfinished.z + c.z, c.hw, c.hd, 0, 'house_wall'); });
                     }
                 }
                 npc.charObj.group.position.set(npc.x, 1.65, npc.z);
@@ -1247,41 +1126,31 @@ function updateLeaderboard() {
     document.getElementById('playerOnlineCount').textContent = `${all.length}/21`;
 }
 
+// ============ INPUT ============
 window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase(); keys[k] = true;
     if (k === ' ') { e.preventDefault(); triggerJump(); }
     if (k === 'f') handlePrimaryAction();
+    if (k === 'e') triggerContextPrompt(); // Interaksi Pintu
     if (k === 'c') toggleCrafting();
     if (k === 'q') rotateCamera(-15);
-    if (k === 'e') triggerContextPrompt();
 });
 window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
 let isDraggingCamera = false;
 let previousMousePosition = { x: 0, y: 0 };
-window.addEventListener('mousedown', (e) => {
-    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.closest('#gameHUD') || e.target.closest('#joystickContainer')) return;
-    isDraggingCamera = true; previousMousePosition = { x: e.clientX, y: e.clientY };
+window.addEventListener('pointerdown', (e) => {
+    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.closest('#gameHUD') || e.target.closest('#joystickContainer') || e.target.closest('.glass-panel')) return;
+    isDraggingCamera = true; previousMousePosition = { x: e.clientX, y: e.clientY }; document.body.style.cursor = 'grabbing';
 });
-window.addEventListener('mousemove', (e) => {
+window.addEventListener('pointermove', (e) => {
     if (!isDraggingCamera) return;
-    const deltaX = e.clientX - previousMousePosition.x;
-    state.cameraYaw -= deltaX * 0.005;
+    const deltaX = e.clientX - previousMousePosition.x; const deltaY = e.clientY - previousMousePosition.y;
+    state.cameraYaw -= deltaX * 0.005; state.cameraPitch += deltaY * 0.005;
+    state.cameraPitch = Math.max(-0.2, Math.min(1.2, state.cameraPitch));
     previousMousePosition = { x: e.clientX, y: e.clientY };
 });
-window.addEventListener('mouseup', () => { isDraggingCamera = false; });
-let previousTouchPosition = { x: 0, y: 0 };
-window.addEventListener('touchstart', (e) => {
-    if (e.target.tagName === 'BUTTON' || e.target.tagName === 'INPUT' || e.target.closest('#gameHUD') || e.target.closest('#joystickContainer')) return;
-    isDraggingCamera = true; previousTouchPosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-}, { passive: false });
-window.addEventListener('touchmove', (e) => {
-    if (!isDraggingCamera) return;
-    const deltaX = e.touches[0].clientX - previousTouchPosition.x;
-    state.cameraYaw -= deltaX * 0.005;
-    previousTouchPosition = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-}, { passive: false });
-window.addEventListener('touchend', () => { isDraggingCamera = false; });
+window.addEventListener('pointerup', () => { isDraggingCamera = false; document.body.style.cursor = 'default'; });
 
 (function setupJoystick() {
     const container = document.getElementById('joystickContainer'); const knob = document.getElementById('joystickKnob'); if (!container || !knob) return; let active = false, cx = 0, cy = 0;
@@ -1296,42 +1165,6 @@ window.addEventListener('touchend', () => { isDraggingCamera = false; });
     window.addEventListener('mouseup', end);
 })();
 window.addEventListener('DOMContentLoaded', () => { animate(); });
-
-window.askAIChat = async () => {
-    const input = document.getElementById('npcChatInput');
-    const btn = document.getElementById('npcChatBtn');
-    const textEl = document.getElementById('npcText');
-    const message = input.value.trim();
-    
-    if (!message) return;
-    
-    const npcName = document.getElementById('npcName').textContent;
-    const npcRole = document.getElementById('npcRole').textContent;
-
-    input.value = '';
-    textEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${npcName} sedang berpikir...`;
-    btn.disabled = true;
-    btn.textContent = '...';
-
-    try {
-        const res = await fetch('/api/ai-chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ npcName, npcRole, message })
-        });
-        const data = await res.json();
-        
-        textEl.textContent = `"${data.reply}"`;
-        playSound('npc');
-    } catch (e) {
-        textEl.textContent = "Aduh, koneksi ke AI terputus.";
-    } finally {
-        btn.disabled = false;
-        btn.textContent = 'Tanya';
-        input.focus();
-    }
-};
 </script>
 </body>
 </html>
-```[cite: 1]
