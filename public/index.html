@@ -1082,24 +1082,34 @@ function animate() {
 }
 function updateGame(dt) {
     const p = state.player; const inCave = state.inCave;
-        // --- PERGERAKAN KAMERA (FIX TOTAL) ---
-    let mx = joystickVec.x;
-    let mz = -joystickVec.z; // Joystick ke atas = Maju
+    // --- SISTEM PERGERAKAN KAMERA (100% AKURAT) ---
+    // 1. Ambil arah pandang kamera dan arah kanan kamera
+    const camDir = new THREE.Vector3();
+    camera.getWorldDirection(camDir);
+    camDir.y = 0; 
+    camDir.normalize();
 
-    // Input W A S D
-    if (keys['w'] || keys['arrowup']) mz += 1;
-    if (keys['s'] || keys['arrowdown']) mz -= 1;
-    if (keys['a'] || keys['arrowleft']) mx -= 1;
-    if (keys['d'] || keys['arrowright']) mx += 1;
+    const camRight = new THREE.Vector3().crossVectors(camDir, new THREE.Vector3(0, 1, 0)).normalize();
 
-    // Normalisasi agar gerak diagonal tidak lebih cepat
-    const mag = Math.hypot(mx, mz);
-    if (mag > 1) { mx /= mag; mz /= mag; }
+    // 2. Kumpulkan input W A S D
+    let moveDir = new THREE.Vector3();
+    if (keys['w'] || keys['arrowup']) moveDir.add(camDir);
+    if (keys['s'] || keys['arrowdown']) moveDir.sub(camDir);
+    if (keys['d'] || keys['arrowright']) moveDir.add(camRight);
+    if (keys['a'] || keys['arrowleft']) moveDir.sub(camRight);
 
-    // Rumus konversi arah input ke arah 3D berdasarkan rotasi kamera
-    const cos = Math.cos(state.cameraYaw);
-    const sin = Math.sin(state.cameraYaw);
-    
+    // 3. Input Joystick (HP)
+    if (Math.abs(joystickVec.x) > 0.1 || Math.abs(joystickVec.z) > 0.1) {
+        moveDir.add(camDir.clone().multiplyScalar(-joystickVec.z)); 
+        moveDir.add(camRight.clone().multiplyScalar(joystickVec.x));
+    }
+
+    // 4. Normalisasi agar kecepatan diagonal tidak lebih cepat
+    if (moveDir.length() > 1) moveDir.normalize();
+
+    // 5. Terapkan ke koordinat
+    const wx = moveDir.x;
+    const wz = moveDir.z;
     // PERBAIKAN RUMUS: Tanda minus dan plus disesuaikan dengan sumbu kamera
     const wx = (mx * cos) - (mz * sin);
     const wz = -(mx * sin) - (mz * cos);
