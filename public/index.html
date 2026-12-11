@@ -612,7 +612,8 @@ function buildIslandWorld() {
     const monBase = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.2, 5.2), new THREE.MeshStandardMaterial({ map: plazaTex, color: 0x64748b, roughness: 0.8 })); monBase.position.set(0, 1.5, 0); monBase.castShadow = true; overworldGroup.add(monBase); CAMERA_OBSTACLE_MESHES.push(monBase);
     const monPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.45, 8.5, 16), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.22 })); monPillar.position.set(0, 6.4, 0); monPillar.castShadow = true; overworldGroup.add(monPillar); CAMERA_OBSTACLE_MESHES.push(monPillar);
     const monOrb = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 1), new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.7 })); monOrb.position.set(0, 11.6, 0); overworldGroup.add(monOrb); addBoxCollider(OVERWORLD_OBB_COLLIDERS, 0, 0, 2.75, 2.75, 0, 'monument');
-    const houseCoords = [{ x: -34, z: -18, rot: 0.5, roof: 0xb91c1c }, { x: 36, z: 12, rot: -0.6, roof: 0xd97706 }, { x: -38, z: 24, rot: 1.1, roof: 0x0f766e }, { x: 18, z: 36, rot: -1.2, roof: 0xb91c1c }];
+        const rockTex = createHDTexture({ base: '#64748b', patterns: [{ type: 'noise', count: 20000, variance: 55 }, { type: 'cobble', count: 320, colors: ['#475569', '#64748b', '#334155', '#94a3b8'] }], repeat: 12, size: 1024 });
+  const houseCoords = [{ x: -34, z: -18, rot: 0.5, roof: 0xb91c1c }, { x: 36, z: 12, rot: -0.6, roof: 0xd97706 }, { x: -38, z: 24, rot: 1.1, roof: 0x0f766e }, { x: 18, z: 36, rot: -1.2, roof: 0xb91c1c }];
     houseCoords.forEach(h => { 
         const hg = createTraditionalHouse(h.roof); 
         hg.position.set(h.x, 0.5, h.z); hg.rotation.y = h.rot; overworldGroup.add(hg); 
@@ -992,6 +993,7 @@ function animate() {
     requestAnimationFrame(animate); const dt = Math.min(0.05, clock.getDelta()); if (state.started) updateGame(dt); if (renderer && scene && camera) renderer.render(scene, camera);
 }
 function updateGame(dt) {
+      if (!playerMeshObj) return; 
     const p = state.player; const inCave = state.inCave;
     
     // --- SISTEM PERGERAKAN KAMERA (100% AKURAT) ---
